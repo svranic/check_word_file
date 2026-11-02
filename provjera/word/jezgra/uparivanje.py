@@ -1,7 +1,7 @@
 """Povezivanje predane datoteke sa studentom (priča 4.2, FR26): čiste funkcije bez I/O-a.
 
-Redoslijed: točan naziv → isti ključ uparivanja → ime podmape → JMBAG s naslovnice →
-nepovezano. Korak s više kandidata ne odlučuje, nego ih predaje JMBAG-u.
+Redoslijed: točan naziv (i bez dijakritika) → isti ključ uparivanja → ime i prezime iz
+riječi naziva → ime podmape → JMBAG s naslovnice → nepovezano. Korak s više kandidata ne odlučuje, nego ih predaje JMBAG-u.
 """
 
 from collections.abc import Callable, Sequence
@@ -27,6 +27,7 @@ class StudentPopisa(Protocol):
 REDOSLIJED = (
     NacinUparivanja.TOCAN,
     NacinUparivanja.PRIBLIZAN,
+    NacinUparivanja.IZ_NAZIVA,
     NacinUparivanja.PODMAPA,
     NacinUparivanja.JMBAG,
 )
@@ -65,22 +66,31 @@ def _jedan_ili_kandidati(
     return tuple(pogoci) or None
 
 
+def _po_rijecima(
+    tekst: str, studenti: Sequence[StudentPopisa]
+) -> StudentPopisa | tuple[StudentPopisa, ...] | None:
+    """Studenti čije su sve riječi imena i prezimena među riječima teksta."""
+    rijeci = set(naziv.rijeci(tekst))
+    pogoci = [
+        s for s in studenti
+        if (trazene := naziv.rijeci(f"{s.ime} {s.prezime}")) and set(trazene) <= rijeci
+    ]
+    if not pogoci:
+        return None
+    # „Ana Marija Horvat“ ima prednost pred „Ana Horvat“ kad tekst sadrži sve tri riječi.
+    najvise = max(len(set(naziv.rijeci(f"{s.ime} {s.prezime}"))) for s in pogoci)
+    return _jedan_ili_kandidati(
+        [s for s in pogoci if len(set(naziv.rijeci(f"{s.ime} {s.prezime}"))) == najvise]
+    )
+
+
 def _po_podmapi(
     mape: Sequence[str], studenti: Sequence[StudentPopisa]
 ) -> StudentPopisa | tuple[StudentPopisa, ...] | None:
     """Najbliža mapa (od datoteke prema korijenu) čije riječi sadrže ime i prezime."""
     for mapa in reversed(mape):
-        rijeci = set(naziv.rijeci(mapa))
-        pogoci = [
-            s for s in studenti
-            if (trazene := naziv.rijeci(f"{s.ime} {s.prezime}")) and set(trazene) <= rijeci
-        ]
-        if pogoci:
-            # „Ana Marija Horvat“ ima prednost pred „Ana Horvat“ kad mapa sadrži sve tri riječi.
-            najvise = max(len(set(naziv.rijeci(f"{s.ime} {s.prezime}"))) for s in pogoci)
-            return _jedan_ili_kandidati(
-                [s for s in pogoci if len(set(naziv.rijeci(f"{s.ime} {s.prezime}"))) == najvise]
-            )
+        if (pogodak := _po_rijecima(mapa, studenti)) is not None:
+            return pogodak
     return None
 
 
@@ -128,7 +138,8 @@ def upari(
         return tekst[: -len(nastavak)] if tekst.endswith(nastavak) else tekst
 
     kljuc = naziv.kljuc_uparivanja(naziv_datoteke)
-    tocni = [s for s in imenovani if bez_nastavka(kanonski[s.rbr]) == osnova]
+    # „Ostovic“ umjesto „Ostović“ je ispravan naziv, pa je i to točno uparivanje.
+    tocni = [s for s in imenovani if naziv.isti_naziv(osnova, bez_nastavka(kanonski[s.rbr]))]
     priblizni = [s for s in imenovani if naziv.kljuc_uparivanja(kanonski[s.rbr]) == kljuc]
 
     def povezan(student: StudentPopisa, nacin: NacinUparivanja) -> Rezultat:
@@ -144,12 +155,19 @@ def upari(
         if pogoci:
             kandidati = tuple(pogoci)
             break
-    if kandidati is None:
-        po_mapi = _po_podmapi(mape, studenti)
-        if isinstance(po_mapi, tuple):
-            kandidati = po_mapi
-        elif po_mapi is not None:
-            return povezan(po_mapi, NacinUparivanja.PODMAPA)
+    # Krivi naziv („…_Vjezba_1_.docx“, „…_GO_…“) s prepoznatljivim imenom i prezimenom
+    # povezuje se, a R-NAZIV ga prijavljuje kao neočekivani naziv.
+    for nacin, trazi in (
+        (NacinUparivanja.IZ_NAZIVA, lambda: _po_rijecima(osnova, studenti)),
+        (NacinUparivanja.PODMAPA, lambda: _po_podmapi(mape, studenti)),
+    ):
+        if kandidati is not None:
+            break
+        pogodak = trazi()
+        if isinstance(pogodak, tuple):
+            kandidati = pogodak
+        elif pogodak is not None:
+            return povezan(pogodak, nacin)
     po_jmbagu = _po_jmbagu(brojevi(), studenti, kandidati)
     if isinstance(po_jmbagu, Nepovezano):
         return po_jmbagu

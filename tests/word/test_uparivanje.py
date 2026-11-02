@@ -62,8 +62,38 @@ def test_priblizan_naziv():
     [("Ivan_Sasic_GiG_OG_Vjezba_1.docx", SASA), ("Dorde_Kovac_GiG_OG_Vjezba_1.docx", DORDE)],
 )
 def test_dijakritici(datoteka, student):
+    # c/z/s/d umjesto č, ć, ž, š, đ je ispravan naziv, pa je uparivanje točno.
     (rezultat, _) = _upari(datoteka)
-    assert (rezultat.student, rezultat.nacin) == (student, NacinUparivanja.PRIBLIZAN)
+    assert (rezultat.student, rezultat.nacin) == (student, NacinUparivanja.TOCAN)
+
+
+@pytest.mark.parametrize(
+    "datoteka",
+    [
+        "Ana_Horvat_GiG_OG_Vjezba_1_.docx",
+        "Ana_Horvat_GiG_GO_Vjezba_1.docx",
+        "Ana_Horvat_GiG_OG_Vjezbe_1.docx",
+        "Horvat_Ana_GiG_OG_Vjezba_1.docx",
+    ],
+)
+def test_ime_i_prezime_iz_krivog_naziva(datoteka):
+    (rezultat, citano) = _upari(datoteka)
+    assert (rezultat.student, rezultat.nacin, citano) == (ANA, NacinUparivanja.IZ_NAZIVA, False)
+
+
+def test_ime_iz_naziva_bez_dijakritika():
+    (rezultat, _) = _upari("Dorde_Kovac_GiG_OG_Vjezba_1_.docx")
+    assert (rezultat.student, rezultat.nacin) == (DORDE, NacinUparivanja.IZ_NAZIVA)
+
+
+def test_ime_iz_naziva_dvosmisleno_odlucuje_jmbag():
+    (rezultat, citano) = _upari("Ivan_Babic_rad.docx", brojevi={IVAN_2.jmbag})
+    assert (rezultat.student, rezultat.nacin, citano) == (IVAN_2, NacinUparivanja.JMBAG, True)
+
+
+def test_ime_iz_naziva_ima_prednost_pred_podmapom():
+    (rezultat, _) = _upari("Ana_Horvat_vjezba.docx", ["Đorđe Kovač_1_assignsubmission_file_"])
+    assert (rezultat.student, rezultat.nacin) == (ANA, NacinUparivanja.IZ_NAZIVA)
 
 
 def test_podmapa():

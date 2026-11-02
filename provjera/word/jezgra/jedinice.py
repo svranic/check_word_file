@@ -13,6 +13,7 @@ class Jedinica(Enum):
     TOCKE = "tocke"  # twipsi prikazani u pt (razmaci odlomka)
     RETCI = "retci"  # prored u 240-inama retka (pravilo „auto“)
     PORAVNANJE = "poravnanje"  # vrijednost iz Poravnanje (npr. „obostrano“)
+    BOJA = "boja"  # „auto“ ili heksadecimalni RGB velikim slovima („2F5496“)
 
 
 TWIPS_PO_CM = Decimal(1440) / Decimal("2.54")
@@ -78,6 +79,26 @@ def parsiraj_retke(tekst: str) -> int:
     if iznos <= 0:
         raise ValueError(f"prored {tekst!r} mora biti veći od nule")
     return iznos
+
+
+_BOJA = re.compile(r"^\s*#?([0-9A-Fa-f]{6})\s*$")
+CRNA = "000000"
+AUTO = "auto"
+
+
+def parsiraj_boju(tekst: str) -> str:
+    """„auto“ ili RGB („000000“, „#2F5496“) → „auto“ ili heksadecimalni zapis velikim slovima."""
+    if isinstance(tekst, str) and tekst.strip().casefold() == AUTO:
+        return AUTO
+    pogodak = _BOJA.match(tekst) if isinstance(tekst, str) else None
+    if not pogodak:
+        raise ValueError(f"neispravna boja {tekst!r}; očekuje se 'auto' ili RGB, npr. '000000'")
+    return pogodak[1].upper()
+
+
+def ista_boja(a: str, b: str) -> bool:
+    """Wordova automatska boja teksta na bijeloj podlozi je crna."""
+    return (CRNA if a == AUTO else a) == (CRNA if b == AUTO else b)
 
 
 def mm_u_twips(mm: int) -> int:

@@ -32,6 +32,14 @@ class NazivDatoteke(_Odjeljak):
         return f"Ime_Prezime{self.sufiks}{self.nastavak}"
 
 
+# Funkcije koje studenti smiju koristiti bez upozorenja nastavniku (osnovne, iz nastave).
+OSNOVNE_FUNKCIJE = (
+    "SIN", "COS", "TAN", "COT", "ASIN", "ACOS", "ATAN", "ATAN2", "ACOT", "RADIANS", "DEGREES", "PI",
+    "SQRT", "POWER", "ABS", "SIGN", "INT", "TRUNC", "ROUND", "ROUNDUP", "ROUNDDOWN", "MOD", "QUOTIENT",
+    "SUM", "MIN", "MAX", "IF", "AND", "OR", "NOT",
+)
+
+
 class Zadaci(_Odjeljak):
     # Svaki zadatak je zaseban list radne knjige, ovim redoslijedom.
     vrste: tuple[str, ...] = Field(min_length=1)
@@ -47,6 +55,8 @@ class Zadaci(_Odjeljak):
     raspodjela: Literal["svi", "redom", "nasumicno"] = "svi"
     # Točnost mjerenja kutova u sekundama (1, 5, 10…): mjerene sekunde su višekratnici koraka.
     korak_mjerenja: int = Field(default=1, ge=1, le=60)
+    # Ostale funkcije u formulama nastavnik vidi kao upozorenje (student ga ne vidi).
+    osnovne_funkcije: tuple[str, ...] = OSNOVNE_FUNKCIJE
 
     @field_validator("vrste")
     @classmethod
@@ -57,6 +67,11 @@ class Zadaci(_Odjeljak):
         if len(set(vrste)) != len(vrste):
             raise ValueError("zadatak se ponavlja")
         return vrste
+
+    @field_validator("osnovne_funkcije")
+    @classmethod
+    def _velika_slova(cls, funkcije: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(f.strip().upper() for f in funkcije)
 
     @field_validator("korak_mjerenja")
     @classmethod

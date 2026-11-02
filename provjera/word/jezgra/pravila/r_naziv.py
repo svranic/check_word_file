@@ -55,7 +55,7 @@ def provjeri(model: object, kontekst: KontekstProvjere, postavke: Postavke, prof
         return [_nalaz(Status.NE_PROLAZI, "R-NAZIV.ne_odgovara_obrascu", obrazac, pronadeno)]
 
     ocekivano = naziv.nfc(kontekst.ocekivani_naziv)
-    if pronadeno != ocekivano:
+    if not naziv.isti_naziv(pronadeno, ocekivano):
         return [_nalaz(Status.NE_PROLAZI, "R-NAZIV.ne_odgovara_ocekivanom", ocekivano, pronadeno)]
     if kontekst.nacin_uparivanja is not NacinUparivanja.TOCAN:
         return [_nalaz(Status.NE_PROLAZI, "R-NAZIV.nije_tocno_upareno", ocekivano, pronadeno)]

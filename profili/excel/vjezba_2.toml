@@ -24,6 +24,13 @@ korak_mjerenja = 10
 sjeme = 20261024
 # true: svaki student dobiva predložak s vlastitim, zaključanim ulaznim podacima.
 osobni_podaci = true
+# Osnovne funkcije iz nastave. Ostale funkcije u formulama (npr. VLOOKUP, TEXT, LET) ne ruše
+# provjeru, nego se nastavniku javljaju kao upozorenje da ih dodatno pogleda.
+osnovne_funkcije = [
+    "SIN", "COS", "TAN", "COT", "ASIN", "ACOS", "ATAN", "ATAN2", "ACOT", "RADIANS", "DEGREES", "PI",
+    "SQRT", "POWER", "ABS", "SIGN", "INT", "TRUNC", "ROUND", "ROUNDUP", "ROUNDDOWN", "MOD", "QUOTIENT",
+    "SUM", "MIN", "MAX", "IF", "AND", "OR", "NOT",
+]
 # Lozinka zaštite listova; profil je u gitu, pa je ovdje ostavi praznu i zadaj je
 # s --lozinka (ili je naredba generira i zapiše u izlaznu mapu).
 lozinka = ""

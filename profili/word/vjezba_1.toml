@@ -104,6 +104,12 @@ velicina = "12 pt"
 # Osnovni tekst i naslovi bez ručnog oblikovanja; ciljnih vrijednosti nema.
 ukljuceno = true
 
+[pravila.R-BOJA]
+# Sav vidljivi tekst rada (tijelo, tablice) mora biti ove boje; naslovnica i poveznice se ne provjeravaju.
+# RGB ("000000" je crna) ili "auto"; Wordova automatska boja smatra se crnom.
+ukljuceno = true
+boja = "000000"
+
 [pravila.R-BROJ-STRANICE]
 ukljuceno = true
 # Wordovo polje broja stranice (Umetanje (Insert) → Broj stranice (Page Number)) u podnožju

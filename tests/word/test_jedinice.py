@@ -90,3 +90,21 @@ def test_formatiraj_jedinice_odlomka(iznos, jedinica, tekst):
 @pytest.mark.parametrize(("iznos", "tekst"), [(360, "1,5 retka (1.5 lines)"), (480, "dvostruko (Double)")])
 def test_formatiraj_prored_kao_word(iznos, tekst):
     assert formatiraj(iznos, Jedinica.RETCI) == tekst
+
+
+@pytest.mark.parametrize(("tekst", "boja"), [("auto", "auto"), ("AUTO", "auto"), ("000000", "000000"), ("#2e74b5", "2E74B5")])
+def test_parsiraj_boju(tekst, boja):
+    assert jedinice.parsiraj_boju(tekst) == boja
+
+
+@pytest.mark.parametrize("tekst", ["plava", "12345", "GGGGGG", ""])
+def test_parsiraj_boju_odbija(tekst):
+    with pytest.raises(ValueError):
+        jedinice.parsiraj_boju(tekst)
+
+
+def test_automatska_boja_je_crna():
+    assert jedinice.ista_boja("auto", "000000") and jedinice.ista_boja("000000", "auto")
+    assert not jedinice.ista_boja("auto", "2E74B5")
+    assert formatiraj("auto", Jedinica.BOJA) == "automatska (crna)"
+    assert formatiraj("2E74B5", Jedinica.BOJA) == "#2E74B5"

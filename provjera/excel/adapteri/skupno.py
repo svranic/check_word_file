@@ -76,6 +76,17 @@ def isti_jmbag_u_vise_datoteka(predaje: Sequence[Predaja]) -> dict[str, list[Pre
     return {j: ps for j, ps in po_jmbagu.items() if len(ps) > 1}
 
 
+def upozorenje_funkcija(izvjestaj: IzvjestajExcel, najvise_celija: int = 3) -> str:
+    """Funkcije izvan osnovnih iz profila, za nastavnikovu dodatnu provjeru; prazno ako ih nema."""
+    if not izvjestaj.neosnovne_funkcije:
+        return ""
+    opisi = []
+    for funkcija, celije in izvjestaj.neosnovne_funkcije:
+        prikaz = ", ".join(celije[:najvise_celija]) + (f" … (ukupno {len(celije)})" if len(celije) > najvise_celija else "")
+        opisi.append(f"{funkcija} ({prikaz})")
+    return "neosnovne funkcije: " + "; ".join(opisi)
+
+
 def _ime(p: Predaja) -> str:
     return f"{p.student.ime} {p.student.prezime}" if p.student else ""
 
@@ -98,7 +109,7 @@ def zbirni_izvjestaj(predaje: Sequence[Predaja]) -> bytes:
     pregled = wb.active
     pregled.title = "Pregled"
     _zaglavlje(pregled, ["Datoteka", "Student", "JMBAG", "Ukupno", "Prošlo", "Ne prolazi",
-                         "Neprovjerljivo", "Zadnji spremio", "Napomena"])
+                         "Neprovjerljivo", "Zadnji spremio", "Napomena", "Upozorenje"])
     for p in predaje:
         iz = p.izvjestaj
         napomena = f"odbijeno: {iz.odbijeno.value}" if iz.odbijeno else ("" if p.student else "nije uparen s popisom")
@@ -106,8 +117,11 @@ def zbirni_izvjestaj(predaje: Sequence[Predaja]) -> bytes:
             p.putanja.name, _ime(p), p.student.jmbag if p.student else (iz.jmbag_iz_datoteke or ""),
             _NAZIVI_STATUSA[iz.status], iz.broj(Status.PROSLO), iz.broj(Status.NE_PROLAZI),
             iz.broj(Status.NEPROVJERLJIVO), iz.svojstva.zadnji_izmijenio if iz.svojstva else "", napomena,
+            upozorenje_funkcija(iz),
         ])
         pregled.cell(pregled.max_row, 4).fill = PatternFill("solid", fgColor=_BOJE[iz.status])
+        if iz.neosnovne_funkcije:
+            pregled.cell(pregled.max_row, 10).fill = PatternFill("solid", fgColor=_BOJE[Status.NEPROVJERLJIVO])
 
     detalji = wb.create_sheet("Detalji")
     _zaglavlje(detalji, ["Datoteka", "Student", "Zadatak", "Stavka", "Ćelije", "Formula", "Vrijednost",
@@ -150,6 +164,8 @@ def tekst_izvjestaja(izvjestaj: IzvjestajExcel) -> str:
         f"  prošlo {izvjestaj.broj(Status.PROSLO)}, ne prolazi {izvjestaj.broj(Status.NE_PROLAZI)}, "
         f"neprovjerljivo {izvjestaj.broj(Status.NEPROVJERLJIVO)}"
     )
+    if izvjestaj.neosnovne_funkcije:
+        redovi.append(f"  ⚠ Upozorenje: {upozorenje_funkcija(izvjestaj, najvise_celija=10)}")
     zadatak = None
     for s in izvjestaj.stavke:
         if s.zadatak != zadatak:

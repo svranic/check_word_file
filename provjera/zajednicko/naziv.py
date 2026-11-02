@@ -59,6 +59,12 @@ def bez_dijakritika(tekst: str) -> str:
     return "".join(z for z in rastavljeno if not unicodedata.combining(z))
 
 
+def isti_naziv(pronadeni: str, ocekivani: str) -> bool:
+    """Točan naziv ili isti uz c/z/s/d umjesto č, ć, ž, š, đ („LanaOstovic“ = „LanaOstović“)."""
+    pronadeni, ocekivani = nfc(pronadeni), nfc(ocekivani)
+    return pronadeni == ocekivani or bez_dijakritika(pronadeni) == bez_dijakritika(ocekivani)
+
+
 def kljuc_uparivanja(tekst: str) -> str:
     """Ključ koji zanemaruje nastavak, sufiks „ (1)“, dijakritike i velika i mala slova."""
     osnova = _SUFIKS_KOPIJE.sub("", _NASTAVAK.sub("", nfc(tekst).strip()))

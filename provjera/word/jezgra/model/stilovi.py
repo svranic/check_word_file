@@ -13,6 +13,7 @@ from typing import Any, Generic, TypeVar
 
 from docx.oxml.ns import qn
 
+from provjera.word.jezgra.jedinice import parsiraj_boju
 from provjera.word.jezgra.nalaz import Izvor, VrstaIzvora
 
 T = TypeVar("T")
@@ -74,6 +75,10 @@ class Run:
     font: Efektivno[str | None]
     velicina: Efektivno[int]
     podebljano: Efektivno[bool]
+    # „auto“ ili RGB velikim slovima; boja teme zapisuje i izračunati RGB u w:val.
+    boja: Efektivno[str] = Efektivno("auto", ZADANO)
+    # Tekst Wordove poveznice (w:hyperlink ili polje HYPERLINK).
+    poveznica: bool = False
 
 
 @dataclass(frozen=True)
@@ -95,7 +100,7 @@ _WORD_PPR: dict[str, Any] = {
     "num_id": None,
     "ilvl": None,
 }
-_WORD_RPR: dict[str, Any] = {"font": None, "velicina": 20, "podebljano": False}
+_WORD_RPR: dict[str, Any] = {"font": None, "velicina": 20, "podebljano": False, "boja": "auto"}
 
 
 def _je_istina(element, atribut: str = "w:val") -> bool:
@@ -182,6 +187,12 @@ def iz_rpr(rpr) -> dict[str, Any]:
     podebljano = rpr.find(qn("w:b"))
     if podebljano is not None:
         van["podebljano"] = _je_istina(podebljano)
+    boja = rpr.find(qn("w:color"))
+    if boja is not None and boja.get(qn("w:val")):
+        try:
+            van["boja"] = parsiraj_boju(boja.get(qn("w:val")))
+        except ValueError:
+            pass  # neispravan zapis boje smatra se nezapisanim
     return van
 
 

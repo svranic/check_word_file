@@ -99,7 +99,9 @@ _UPUTA = (
     "radijani…) radi u slobodnom području od stupca M nadalje. Provjera ponovno izračunava tvoje formule "
     "i s drugim ulaznim podacima, pa formula mora vrijediti općenito. Sinusov poučak: odstupanje fβ "
     "rasporedi na tri kuta u cijelim sekundama (npr. fβ = 20″ → 7″, 7″, 6″) tako da zbroj izjednačenih "
-    "kutova bude točno 180° 00′ 00″."
+    "kutova bude točno 180° 00′ 00″. Kutove zapiši ispravno: stupnjevi i minute su cijeli brojevi, a minute "
+    "i sekunde od 0 do 60 (ne 178° 118′ 120″, nego 180° 00′ 00″). Najlakše: kut izrazi u sekundama u pomoćnoj "
+    "ćeliji S, pa ° =INT(S/3600), ′ =INT(MOD(S;3600)/60), ″ =MOD(S;60)."
 )
 
 
@@ -171,7 +173,7 @@ def _crtaj_zadatak(
         ws.cell(redak, 2, adr)
         ws.cell(redak, 3, f"{r.opis}:  {r.formula}")
     ws.cell(redak + 2, 2, _UPUTA).alignment = Alignment(wrap_text=True, vertical="top")
-    ws.merge_cells(start_row=redak + 2, start_column=2, end_row=redak + 6, end_column=12)
+    ws.merge_cells(start_row=redak + 2, start_column=2, end_row=redak + 8, end_column=12)
 
     # Slobodno područje
     ws[f"{SLOBODNO_OD}6"] = "Pomoćni izračuni (slobodno područje)"

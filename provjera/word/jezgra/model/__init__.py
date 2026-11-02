@@ -304,18 +304,50 @@ class _Sirovi:
     runovi: tuple[Run, ...]
 
 
+def _u_poveznici(r, p) -> bool:
+    """Run unutar ``w:hyperlink`` ili jednostavnog polja HYPERLINK (do odlomka ``p``)."""
+    roditelj = r.getparent()
+    while roditelj is not None and roditelj is not p:
+        if roditelj.tag == qn("w:hyperlink"):
+            return True
+        if roditelj.tag == qn("w:fldSimple") and _je_poveznica(roditelj.get(qn("w:instr"), "")):
+            return True
+        roditelj = roditelj.getparent()
+    return False
+
+
+def _je_poveznica(naredba: str) -> bool:
+    return naredba.strip().upper().startswith("HYPERLINK")
+
+
 def _odlomak(p, sekcija: int, u_tablici: bool, u_sadrzaju: bool, stilovi: Stilovi) -> _Sirovi:
     ppr = p.find(qn("w:pPr"))
     stil_id = stilovi.id_stila_odlomka(_val(ppr, qn("w:pStyle")))
     runovi, slika = [], False
+    # Složena polja (fldChar begin → instrText → separate → end): [naredba, prikaz_u_tijeku].
+    polja: list[list] = []
     for r in _runovi(p):
+        for znak in r.iterchildren(qn("w:fldChar"), qn("w:instrText")):
+            if znak.tag == qn("w:instrText"):
+                if polja:
+                    polja[-1][0] += znak.text or ""
+                continue
+            vrsta = znak.get(qn("w:fldCharType"))
+            if vrsta == "begin":
+                polja.append(["", False])
+            elif vrsta == "separate" and polja:
+                polja[-1][1] = True
+            elif vrsta == "end" and polja:
+                polja.pop()
         tekst, ima_sliku = _tekst_runa(r)
         slika = slika or ima_sliku
         if not tekst:
             continue
         rpr = r.find(qn("w:rPr"))
         svojstva = stilovi.rpr_runa(stil_id, _val(rpr, qn("w:rStyle")), rpr)
-        runovi.append(Run(tekst, svojstva["font"], svojstva["velicina"], svojstva["podebljano"]))
+        poveznica = _u_poveznici(r, p) or any(prikaz and _je_poveznica(naredba) for naredba, prikaz in polja)
+        runovi.append(Run(tekst, svojstva["font"], svojstva["velicina"], svojstva["podebljano"],
+                           svojstva["boja"], poveznica))
     return _Sirovi(
         sekcija=sekcija,
         stil_id=stil_id,

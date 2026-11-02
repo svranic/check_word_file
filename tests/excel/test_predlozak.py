@@ -137,3 +137,18 @@ def test_naredbeni_redak(tmp_path, capsys):
     # Prazan predložak s rješenjem nema ulaznih podataka pa rezultati nisu provjerljivi.
     assert "RJESENJE_vjezba_2.xlsx: NE PROLAZI" in izlaz
     assert "Nedostaju ulazni podaci" in izlaz
+
+
+def test_upozorenje_neosnovnih_funkcija_u_izvjestaju(tmp_path):
+    wb = openpyxl.load_workbook(io.BytesIO(izradi(PROFIL, ANA, rjesenje=True)))
+    wb["Kosinusov poučak"]["M30"] = "=VLOOKUP(J13,J8:J15,1,FALSE)"
+    mapa = tmp_path / "predaje"
+    mapa.mkdir()
+    wb.save(mapa / "Ana_Horvat_GiG_OG_Vjezba_2.xlsx")
+    [predaja] = skupno.provjeri_mapu(mapa, PROFIL, [ANA])
+    assert predaja.izvjestaj.status.value == "PROSLO"
+    assert "⚠ Upozorenje: neosnovne funkcije: VLOOKUP (Kosinusov poučak!M30)" in skupno.tekst_izvjestaja(
+        predaja.izvjestaj)
+    pregled = openpyxl.load_workbook(io.BytesIO(skupno.zbirni_izvjestaj([predaja])))["Pregled"]
+    assert pregled["J1"].value == "Upozorenje"
+    assert pregled["J2"].value == "neosnovne funkcije: VLOOKUP (Kosinusov poučak!M30)"

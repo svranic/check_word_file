@@ -209,3 +209,103 @@ def test_predlozak_je_zasticen_lozinkom():
     assert ws.protection.sheet and ws.protection.password
     assert all(ws[f"{s}{r}"].protection.locked for s in "ABCDEFGH" for r in range(1, 5))
     assert wb.security.lockStructure
+
+
+# --- Zapis kuta: stupnjevi i minute cijeli, minute i sekunde od 0 do 60 ---------------
+
+KOS = "Kosinusov poučak"
+
+
+def test_zbroj_po_stupcima_bez_preljeva_ne_prolazi(rjesenje):
+    # 178° 118′ 120″ je po vrijednosti 180°, ali minute i sekunde nisu prenesene.
+    zbroj = {(KOS, f"{s}11"): f"=SUM({s}8:{s}10)" for s in "CDE"}
+    s = stavka(provjeri(NAZIV, izmijeni(rjesenje, zbroj), PROFIL), "kosinus", "zbroj")
+    assert s.status is Status.NE_PROLAZI
+    assert any("nije ispravno zapisan" in p and "nisu u rasponu od 0 do 60" in p for p in s.poruke)
+    uputa = next(p for p in s.poruke if p.startswith("Uputa:"))
+    assert "=MOD(SUM(E8:E10);60)" in uputa and "=INT(MOD(N11;3600)/60)" in uputa
+
+
+def test_zbroj_po_stupcima_s_preljevom_prolazi(rjesenje):
+    preljev_mi = "SUM(D8:D10)+INT(SUM(E8:E10)/60)"
+    zbroj = {
+        (KOS, "E11"): "=MOD(SUM(E8:E10),60)",
+        (KOS, "D11"): f"=MOD({preljev_mi},60)",
+        (KOS, "C11"): f"=SUM(C8:C10)+INT(({preljev_mi})/60)",
+    }
+    s = stavka(provjeri(NAZIV, izmijeni(rjesenje, zbroj), PROFIL), "kosinus", "zbroj")
+    assert s.status is Status.PROSLO, s.poruke
+
+
+def test_necijele_minute_ne_prolaze(rjesenje):
+    # β = 46° 25,54′ 0″ ima točnu vrijednost, ali minute nisu cijeli broj.
+    kut = {(KOS, "D9"): "=(N9-C9)*60", (KOS, "E9"): 0}
+    s = stavka(provjeri(NAZIV, izmijeni(rjesenje, kut), PROFIL), "kosinus", "beta")
+    assert s.vrijednost is Status.NE_PROLAZI
+    assert any("minute nisu cijeli broj" in p for p in s.poruke)
+
+
+@pytest.mark.parametrize(
+    ("dijelovi", "ocekivano"),
+    [
+        ((180, 0, 0), None),
+        ((178, 118, 120), "178° 118′ 120″ – minute i sekunde nisu u rasponu od 0 do 60"),
+        ((179, 59, 60), "179° 59′ 60″ – sekunde nisu u rasponu od 0 do 60"),
+        ((179, 59, 59.96), None),
+        ((62, 3.5, 0), "62° 3,5′ 0″ – minute nisu cijeli broj"),
+        ((-10, 41, 15), None),  # predznak nosi prvi dio
+        ((0, -5, 30), None),
+    ],
+)
+def test_zapis_kuta(dijelovi, ocekivano):
+    from provjera.excel.jezgra.provjera import zapis_kuta
+    from provjera.excel.jezgra.zadaci import ZADACI
+
+    r = ZADACI["kosinus"].rezultat("zbroj")
+    vrijednosti = dict(zip(r.adrese, dijelovi))
+    assert zapis_kuta(r, vrijednosti.get) == ocekivano
+
+
+# --- Neosnovne funkcije: upozorenje nastavniku, ne mijenja status ------------------------
+
+
+def test_rjesenje_koristi_samo_osnovne_funkcije(rjesenje):
+    assert provjeri(NAZIV, rjesenje, PROFIL).neosnovne_funkcije == ()
+
+
+def test_neosnovne_funkcije_su_upozorenje(rjesenje):
+    from provjera.excel.adapteri.skupno import upozorenje_funkcija
+
+    pomocne = {(KOS, "M30"): '=TEXT(J13,"0.00")', (KOS, "M31"): "=_xlfn.LET(x,J13,x*2)",
+               (KOS, "M32"): '=VALUE(TEXT(J13,"0"))'}
+    izvjestaj = provjeri(NAZIV, izmijeni(rjesenje, pomocne), PROFIL)
+    assert izvjestaj.status is Status.PROSLO
+    assert izvjestaj.neosnovne_funkcije == (
+        ("LET", (f"{KOS}!M31",)), ("TEXT", (f"{KOS}!M30", f"{KOS}!M32")), ("VALUE", (f"{KOS}!M32",)),
+    )
+    assert upozorenje_funkcija(izvjestaj) == (
+        f"neosnovne funkcije: LET ({KOS}!M31); TEXT ({KOS}!M30, {KOS}!M32); VALUE ({KOS}!M32)"
+    )
+
+
+def test_osnovne_funkcije_iz_profila(rjesenje):
+    tekst = (KORIJEN / "profili" / "excel" / "vjezba_2.toml").read_text(encoding="utf-8")
+    profil = profil_modul.ucitaj(tekst.replace('"SUM", "MIN"', '"sum", "text", "MIN"').encode("utf-8"))
+    assert "TEXT" in profil.zadaci.osnovne_funkcije
+    izvjestaj = provjeri(NAZIV, izmijeni(rjesenje, {(KOS, "M30"): '=TEXT(J13,"0.00")'}), profil)
+    assert izvjestaj.neosnovne_funkcije == ()
+
+
+@pytest.mark.parametrize(
+    ("formula", "funkcije"),
+    [
+        ("=SUM(A1:A3)+sin(B1)", {"SUM", "SIN"}),
+        ("=_xlfn._xlws.SORT(A1:A3)", {"SORT"}),
+        ("='Sin(x)'!A1+IF(A1,\"COS(\",2)", {"IF"}),
+        ("=A1*(B2+1)", set()),
+    ],
+)
+def test_funkcije_formule(formula, funkcije):
+    from provjera.excel.jezgra.provjera import funkcije_formule
+
+    assert funkcije_formule(formula) == funkcije

@@ -303,7 +303,7 @@ def test_uloga_okvira(stil, tekst, uloga):
 
 def test_registracija_nakon_broja_stranice_i_poruke():
     redoslijed = list(REGISTAR)
-    assert redoslijed[-3:] == ["R-BROJ-STRANICE", "R-PROMJENE", "R-OKVIRI"]
+    assert redoslijed[-4:-1] == ["R-BROJ-STRANICE", "R-PROMJENE", "R-OKVIRI"]
     assert set(REGISTAR["R-PROMJENE"].poruke) == {"R-PROMJENE.prolazi", "R-PROMJENE.prisutne"}
     assert set(REGISTAR["R-OKVIRI"].poruke) == {
         "R-OKVIRI.prolazi", "R-OKVIRI.naslov_u_okviru", "R-OKVIRI.tekst_u_okviru",

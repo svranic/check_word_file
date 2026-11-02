@@ -74,6 +74,24 @@ def test_batch_drugi_nacin_uparivanja(nacin):
     assert nalaz.poruka_kljuc == "R-NAZIV.nije_tocno_upareno"
 
 
+@pytest.mark.parametrize("pronadeni", ["Lucija_Simek_GiG_OG_Vjezba_1.docx", nfd(LUCIJA)])
+def test_batch_naziv_bez_dijakritika_je_ispravan(pronadeni):
+    [nalaz] = r_naziv(pronadeni, LUCIJA, NacinUparivanja.TOCAN)
+    assert nalaz.status is Status.PROSLO
+
+
+def test_batch_krivi_naziv_prepoznat_po_imenu():
+    [nalaz] = r_naziv("Lucija_Simek_GiG_OG_Vjezba_1_.docx", LUCIJA, NacinUparivanja.IZ_NAZIVA)
+    assert (nalaz.status, nalaz.poruka_kljuc) == (Status.NE_PROLAZI, "R-NAZIV.ne_odgovara_ocekivanom")
+
+
+def test_isti_naziv():
+    assert naziv.isti_naziv("Lana_Ostovic", "Lana_Ostović")
+    assert naziv.isti_naziv("Dorde_Kovac", "Đorđe_Kovač")
+    assert not naziv.isti_naziv("lana_ostovic", "Lana_Ostović")
+    assert not naziv.isti_naziv("Lana_Ostovic_", "Lana_Ostović")
+
+
 def test_batch_drugi_naziv():
     [nalaz] = r_naziv("lucija_simek_GiG_OG_Vjezba_1.docx", LUCIJA, NacinUparivanja.PRIBLIZAN)
     assert nalaz.status is Status.NE_PROLAZI

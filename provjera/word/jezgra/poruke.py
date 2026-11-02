@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from decimal import ROUND_HALF_UP, Decimal
 from types import MappingProxyType
 
-from provjera.word.jezgra.jedinice import Jedinica, RETCI_PO_RETKU, retci_u_broj, twips_u_cm, twips_u_pt
+from provjera.word.jezgra.jedinice import AUTO, Jedinica, RETCI_PO_RETKU, retci_u_broj, twips_u_cm, twips_u_pt
 from provjera.word.jezgra.nalaz import Izvor, Lokacija, Nalaz, Vrijednost
 
 # Zajednička uputa R-STILOVI: svojstvo se mijenja u stilu, a ručno oblikovanje uklanja.
@@ -396,6 +396,8 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "rbr.oznaka": "Tvoj redni broj (Rbr.) iz PDF-a sa svojstvima",
         "rbr.primjer": "npr. 54",
         "vrijednost.da": "da",
+        "boja.auto": "automatska (crna)",
+        "boja.rgb": "#{rgb}",
         "vrijednost.ne": "ne",
         "rbr.potvrdi": "Prikaži moje margine",
         "rbr.prazno": "Upiši svoj redni broj (pozitivan cijeli broj), npr. 54.",
@@ -459,10 +461,12 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "R-NAZIV.ne_odgovara_obrascu": (
             "Naziv „{pronadeno}“ ne odgovara obrascu {ocekivano}. Preimenuj datoteku: "
             "ime i prezime pišu se bez razmaka, odvojeni podvlakom (_), s hrvatskim "
-            "znakovima, a nakon njih slijedi točno nastavak iz obrasca."
+            "znakovima ili bez njih (c, z, s, d umjesto č, ć, ž, š, đ), a nakon njih slijedi "
+            "točno nastavak iz obrasca, bez dodatnih znakova."
         ),
         "R-NAZIV.ne_odgovara_ocekivanom": (
-            "Naziv „{pronadeno}“ nije očekivani naziv {ocekivano}."
+            "Naziv „{pronadeno}“ nije očekivani naziv {ocekivano}. Preimenuj datoteku "
+            "točno prema obrascu (hrvatski znakovi smiju se pisati i kao c, z, s, d)."
         ),
         "R-NAZIV.nije_tocno_upareno": (
             "Datoteka je povezana sa studentom, ali ne po točnom nazivu. "
@@ -787,6 +791,20 @@ KATALOG: Mapping[str, str] = MappingProxyType(
             "Uvlaka odlomka ({strana}: {pronadeno}) zadana je ručno, a ne kroz stil, čak i ako "
             "je ispravna." + _UPUTA_STILOVI
         ),
+        "pravilo.R-BOJA": "Boja teksta",
+        "R-BOJA.prolazi": "Sav tekst je crne boje.",
+        "R-BOJA.stil": (
+            "Tekst je boje {pronadeno}, a sav tekst mora biti crn. Boja dolazi iz stila {stil}: "
+            "Početna (Home) → Stilovi (Styles) → desni klik na {stil} → Izmijeni (Modify) → "
+            "Oblikovanje (Formatting) → Boja fonta (Font Color) → Automatski (Automatic). "
+            "Ako stil nije u galeriji stilova, označi taj tekst i odaberi Početna (Home) → "
+            "Boja fonta (Font Color) → Automatski (Automatic)."
+        ),
+        "R-BOJA.izravno": (
+            "Tekst je ručno obojan u {pronadeno}, a sav tekst mora biti crn. Označi tekst i "
+            "odaberi Početna (Home) → Boja fonta (Font Color) → Automatski (Automatic) ili "
+            "ukloni ručno oblikovanje (Ctrl+Space)."
+        ),
         "pravilo.R-BROJ-STRANICE": "Numeriranje stranica",
         "R-BROJ-STRANICE.prolazi": (
             "Broj stranice u podnožjima je ispravno postavljen."
@@ -928,6 +946,11 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "batch.pokreni": "Pokreni batch provjeru",
         "batch.u_tijeku": "Provjeravam datoteku {obradeno} od {ukupno} …",
         "batch.gotovo": "Provjereno datoteka: {broj}.",
+        "batch.nepovezane": (
+            "Datoteke koje nisu povezane ni s jednim studentom s popisa ({broj}); "
+            "popis je i na listu „Nepovezano“ zbirne tablice:"
+        ),
+        "batch.nepovezana": "{datoteka} – {razlog}",
         "batch.nema_datoteka": "U mapi predaja nema datoteka za provjeru.",
         "batch.stupac_datoteka": "Datoteka",
         "batch.stupac_student": "Student",
@@ -938,6 +961,7 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "batch.stupac_kandidati": "Kandidati",
         "uparivanje.nacin.TOCAN": "točnom nazivu",
         "uparivanje.nacin.PRIBLIZAN": "približnom nazivu",
+        "uparivanje.nacin.IZ_NAZIVA": "imenu i prezimenu iz naziva (naziv nije ispravan)",
         "uparivanje.nacin.PODMAPA": "imenu podmape",
         "uparivanje.nacin.JMBAG": "JMBAG-u s naslovnice",
         "uparivanje.bez_podudaranja": "datoteka nije povezana ni s jednim studentom",
@@ -1112,4 +1136,6 @@ def formatiraj(iznos: int | str | bool, jedinica: Jedinica) -> str:
         return poruka(f"poravnanje.{iznos}")
     if jedinica is Jedinica.BOOL:
         return poruka("vrijednost.da" if iznos else "vrijednost.ne")
+    if jedinica is Jedinica.BOJA:
+        return poruka("boja.auto") if iznos == AUTO else poruka("boja.rgb", rgb=iznos)
     return str(iznos)

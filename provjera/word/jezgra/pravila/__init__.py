@@ -12,6 +12,7 @@ from provjera.word.jezgra.pravila import r_stilovi  # noqa: F401
 from provjera.word.jezgra.pravila import r_broj_stranice  # noqa: F401
 from provjera.word.jezgra.pravila import r_promjene  # noqa: F401
 from provjera.word.jezgra.pravila import r_okviri  # noqa: F401
+from provjera.word.jezgra.pravila import r_boja  # noqa: F401
 # isort: on
 from provjera.word.jezgra.pravila.osnova import REGISTAR, PostavkeBaza, Pravilo
 

@@ -59,11 +59,11 @@ def test_stvarni_uzorak_prolazi_osnovni_tekst_unatoc_literaturi_u_list_paragraph
 # Pravila Vježbe 1 iz AD-4, redom izvođenja.
 PRAVILA_AD4 = [
     "R-NAZIV", "R-SEKCIJE", "R-MARGINE", "R-TEKST", "R-NASLOVI", "R-SAZETAK",
-    "R-LITERATURA", "R-STILOVI", "R-BROJ-STRANICE", "R-PROMJENE", "R-OKVIRI",
+    "R-LITERATURA", "R-STILOVI", "R-BROJ-STRANICE", "R-PROMJENE", "R-OKVIRI", "R-BOJA",
 ]
 
 
-def test_ispravan_rad_prolazi_svih_11_pravila():
+def test_ispravan_rad_prolazi_svih_12_pravila():
     assert list(REGISTAR) == PRAVILA_AD4
     izvjestaj = provjeri((MAPA / "ispravan.docx").read_bytes(), PROFIL,
                          KontekstProvjere(OCEKIVANO["naziv"], OCEKIVANO["rbr"], None, None))

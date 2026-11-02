@@ -27,9 +27,10 @@ STUDENT = str(KORIJEN / "apps" / "student.py")
 NASTAVNIK = str(KORIJEN / "apps" / "nastavnik.py")
 # Zamrznuta kopija profila Vježbe 1 iz commita b1e4d52 (prije uvođenja zastavice).
 BASELINE = KORIJEN / "tests" / "word" / "fixtures" / "vjezba_1_baseline.toml"
-# Otisak i verzija baseline profila izračunati prije uvođenja zastavice.
+# Otisak i verzija baseline profila izračunati prije uvođenja zastavice (verzija nakon
+# dodavanja pravila R-BOJA; novo pravilo mijenja verziju, ali ne i otisak formule).
 OTISAK_BASELINE = "888f585e36ac"
-VERZIJA_BASELINE = "fbefd03e"
+VERZIJA_BASELINE = "174b3850"
 STRANE = ("gore", "dolje", "lijevo", "desno")
 PROLAZ = (usporedi("ispravan", set(), set(), {"R-MARGINE"}),)
 

@@ -116,7 +116,8 @@ class _Citac:
         rstyle = rpr.find(qn("w:rStyle")) if rpr is not None else None
         stil_znaka = rstyle.get(qn("w:val")) if rstyle is not None else None
         svojstva = self._stilovi.rpr_runa(stil_odlomka, stil_znaka, rpr)
-        return Run(tekst, svojstva["font"], svojstva["velicina"], svojstva["podebljano"])
+        return Run(tekst, svojstva["font"], svojstva["velicina"], svojstva["podebljano"],
+                          svojstva["boja"])
 
     def _zavrsi(self, polje: _Polje) -> None:
         if (polje_stranice := polje.zavrsi()) is not None:

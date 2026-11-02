@@ -83,6 +83,7 @@ class Nalaz:
 class NacinUparivanja(Enum):
     TOCAN = "TOCAN"
     PRIBLIZAN = "PRIBLIZAN"
+    IZ_NAZIVA = "IZ_NAZIVA"
     PODMAPA = "PODMAPA"
     JMBAG = "JMBAG"
 

@@ -83,6 +83,8 @@ def _provjeri(args: argparse.Namespace) -> int:
     for p in predaje:
         print(skupno.tekst_izvjestaja(p.izvjestaj) if args.detaljno else
               f"{p.izvjestaj.status.value:15} {p.putanja.name}")
+        if not args.detaljno and p.izvjestaj.neosnovne_funkcije:
+            print(f"{'':15}   ⚠ {skupno.upozorenje_funkcija(p.izvjestaj)}")
     for koef, a, b in skupno.slicni_parovi(predaje):
         print(f"Slične formule ({koef:.0%}): {a.putanja.name} ↔ {b.putanja.name}")
     if args.izvjestaj:

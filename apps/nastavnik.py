@@ -754,6 +754,20 @@ def prikazi_rezultat_batcha(rezultat: RezultatBatcha, spremanje: tuple[str, str]
         st.info(poruka("batch.nema_datoteka"), icon="ℹ️")
         return
     st.success(poruka("batch.gotovo", broj=len(rezultat.datoteke)), icon="✅")
+    nepovezane = [d for d in rezultat.datoteke if d.student is None]
+    if nepovezane:
+        st.warning(
+            "\n".join(
+                [poruka("batch.nepovezane", broj=len(nepovezane))]
+                + [
+                    "- " + bez_markdowna(
+                        poruka("batch.nepovezana", datoteka=d.relativno, razlog=opis_razloga(d) or "")
+                    )
+                    for d in nepovezane
+                ]
+            ),
+            icon="⚠️",
+        )
     st.dataframe(
         [
             {

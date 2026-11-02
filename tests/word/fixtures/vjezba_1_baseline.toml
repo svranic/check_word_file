@@ -108,6 +108,10 @@ ukljuceno = true
 font = "Calibri"
 velicina = "10 pt"
 
+[pravila.R-BOJA]
+ukljuceno = true
+boja = "000000"
+
 [pravila.R-PROMJENE]
 # Neprihvaćene praćene promjene; ostala pravila procjenjuju prihvaćeno stanje.
 ukljuceno = true

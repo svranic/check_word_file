@@ -11,6 +11,7 @@ Za svaki rezultat obrasca provjeravaju se tri stvari:
    „slučajno“ točne samo za vlastite podatke.
 """
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
@@ -73,6 +74,8 @@ class IzvjestajExcel:
     svojstva: xlsx.Svojstva | None = None
     # „list!adresa=formula“ svih formula; za usporedbu sličnosti predaja.
     otisak: frozenset[str] = field(default_factory=frozenset)
+    # Funkcije izvan osnovnih iz profila → ćelije („list!adresa“); upozorenje samo nastavniku.
+    neosnovne_funkcije: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     @property
     def status(self) -> Status:
@@ -159,6 +162,58 @@ def necijele_sekunde(r: Rezultat, citaj) -> bool:
 
 _PORUKA_SEKUNDI = ("popravke treba rasporediti na kutove u cijelim sekundama tako da je "
                    "njihov zbroj jednak fβ")
+
+
+def _cijeli(x: float) -> bool:
+    return abs(x - round(x)) <= 1e-6
+
+
+def zapis_kuta(r: Rezultat, citaj) -> str | None:
+    """Što ne valja u zapisu kuta (°, ′, ″): stupnjevi i minute cijeli, minute i sekunde od 0 do 60.
+
+    Npr. 178° 118′ 120″ je po vrijednosti 180°, ali nije ispravno zapisan kut. ``None`` ako je
+    zapis ispravan ili rezultat nije kut s brojevima u sve tri ćelije."""
+    if r.vrsta is not Vrsta.KUT:
+        return None
+    dijelovi = [_u_broj(citaj(a)) for a in r.adrese]
+    if any(d is None for d in dijelovi):
+        return None
+    st, mi, se = (abs(d) for d in dijelovi)  # predznak smije nositi bilo koji dio
+    problemi = []
+    if not _cijeli(st):
+        problemi.append("stupnjevi nisu cijeli broj")
+    if not _cijeli(mi):
+        problemi.append("minute nisu cijeli broj")
+    izvan = [ime for ime, x in (("minute", mi), ("sekunde", se)) if x >= 60]
+    if izvan:
+        problemi.append(" i ".join(izvan) + " nisu u rasponu od 0 do 60")
+    if not problemi:
+        return None
+    zapis = " ".join(f"{kratki_hr(round(x, 4))}{z}" for x, z in zip(dijelovi, "°′″"))
+    return f"{zapis} – " + "; ".join(problemi)
+
+
+def uputa_zapisa_kuta(r: Rezultat) -> str:
+    """Kako formulom dobiti minute i sekunde u rasponu od 0 do 60 (s adresama ovog rezultata)."""
+    st, mi, se = r.adrese
+    pomocna = f"N{xlsx.rastavi_adresu(se)[0]}"
+    uputa = (
+        f"Uputa: kut najprije izrazi u sekundama u pomoćnoj ćeliji, npr. {pomocna} "
+        f"=ROUND(kut_u_stupnjevima*3600;1), pa u {st} upiši =INT({pomocna}/3600), "
+        f"u {mi} =INT(MOD({pomocna};3600)/60), a u {se} =MOD({pomocna};60). Ne zaokružuj sekunde nakon "
+        "INT-a za minute jer 59,96″ tada postaje 60,0″."
+    )
+    if r.kljuc.startswith("zbroj"):
+        # Zbroj kutova po stupcima: preljev sekundi prenosi se u minute, a minuta u stupnjeve.
+        redak = xlsx.rastavi_adresu(se)[0]  # zbroj je ispod triju kutova
+        zbroj = {k: f"SUM({c}{redak - 3}:{c}{redak - 1})"
+                 for k, c in zip(("st", "mi", "se"), (a.rstrip("0123456789") for a in r.adrese))}
+        preljev_mi = f"{zbroj['mi']}+INT({zbroj['se']}/60)"
+        uputa += (
+            f" Ako zbrajaš po stupcima, prenesi preljev: {se} =MOD({zbroj['se']};60), "
+            f"{mi} =MOD({preljev_mi};60), {st} ={zbroj['st']}+INT(({preljev_mi})/60)."
+        )
+    return uputa + " (U engleskim postavkama Excela umjesto ; piši ,)"
 
 
 def _odstupa(r: Rezultat, pronadeno: float, ocekivano: float) -> bool:
@@ -343,6 +398,10 @@ def _provjeri_rezultat(
         poruke.append(
             f"Vrijednost {_vrijednost_hr(r, pronadeno)}, očekivano {_vrijednost_hr(r, referentno)}."
         )
+    elif (problem := zapis_kuta(r, citaj_pronadeno)) is not None:
+        st_vrijednosti = Status.NE_PROLAZI
+        poruke.append(f"Kut nije ispravno zapisan: {problem}.")
+        poruke.append(uputa_zapisa_kuta(r))
     elif necijele_sekunde(r, citaj_pronadeno):
         st_vrijednosti = Status.NE_PROLAZI
         poruke.append(f"Sekunde nisu cijeli broj ({_vrijednost_hr(r, pronadeno)}): {_PORUKA_SEKUNDI}.")
@@ -384,6 +443,13 @@ def _provjeri_rezultat(
             if necijele_sekunde(r, kontrolno.celija):
                 st_opcenito = Status.NE_PROLAZI
                 poruke.append(f"S drugim ulaznim podacima sekunde nisu cijeli broj: {_PORUKA_SEKUNDI}.")
+                break
+            if (problem := zapis_kuta(r, kontrolno.celija)) is not None:
+                st_opcenito = Status.NE_PROLAZI
+                # Uputa je već dana ako ni vlastiti rezultat nije ispravno zapisan.
+                if zapis_kuta(r, citaj_pronadeno) is None:
+                    poruke.append(f"S drugim ulaznim podacima kut nije ispravno zapisan: {problem}.")
+                    poruke.append(uputa_zapisa_kuta(r))
                 break
     return Stavka(zadatak.id, r.kljuc, r.opis, adresa, st_formule, st_vrijednosti, st_opcenito, tuple(poruke))
 
@@ -437,6 +503,33 @@ def _otisak(knjiga: xlsx.RadnaKnjiga) -> frozenset[str]:
         for adr, c in celije.items()
         if c.formula
     )
+
+
+# Tekst u navodnicima (i imena listova u apostrofima) nije poziv funkcije.
+_NAVODNICI = re.compile(r"\"[^\"]*\"|'[^']*'")
+_POZIV = re.compile(r"(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_.]*)\s*\(")
+_PREFIKSI = ("_XLFN._XLWS.", "_XLFN.", "_XLWS.")  # novije Excelove funkcije u XML-u
+
+
+def funkcije_formule(formula: str) -> set[str]:
+    """Imena funkcija u formuli, velikim slovima i bez Excelova prefiksa (``_xlfn.LET`` → ``LET``)."""
+    imena = set()
+    for ime in _POZIV.findall(_NAVODNICI.sub("", formula)):
+        ime = ime.upper()
+        for prefiks in _PREFIKSI:
+            ime = ime.removeprefix(prefiks)
+        imena.add(ime)
+    return imena
+
+
+def _neosnovne_funkcije(knjiga: xlsx.RadnaKnjiga, profil: ProfilExcel) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    osnovne = set(profil.zadaci.osnovne_funkcije)
+    celije: dict[str, list[str]] = {}
+    for ime, celije_lista in knjiga.listovi.items():
+        for adr, c in sorted(celije_lista.items(), key=lambda s: xlsx.rastavi_adresu(s[0])[::-1]):
+            for funkcija in funkcije_formule(c.formula or "") - osnovne:
+                celije.setdefault(funkcija, []).append(f"{ime}!{adr}")
+    return tuple((f, tuple(a)) for f, a in sorted(celije.items()))
 
 
 def _vrste_iz_datoteke(knjiga: xlsx.RadnaKnjiga, profil: ProfilExcel) -> tuple[str, ...]:
@@ -530,6 +623,7 @@ def provjeri(
         jmbag_iz_datoteke=iz_datoteke,
         svojstva=knjiga.svojstva,
         otisak=_otisak(knjiga),
+        neosnovne_funkcije=_neosnovne_funkcije(knjiga, profil),
     )
 
 
