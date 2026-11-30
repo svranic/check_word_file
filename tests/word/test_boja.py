@@ -148,4 +148,5 @@ def test_neispravna_ili_izostavljena_boja(zamjena):
 def test_kljucevi_u_katalogu_i_redoslijed():
     for kljuc in REGISTAR["R-BOJA"].poruke:
         assert kljuc in KATALOG
-    assert list(REGISTAR)[-1] == "R-BOJA"
+    # Iza R-BOJA su samo pravila Vježbe 4 (tehničko izvješće).
+    assert list(REGISTAR)[-3:] == ["R-BOJA", "R-SLIKE", "R-TABLICE"]

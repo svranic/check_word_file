@@ -5,7 +5,7 @@ a ``pravilo.<ID>`` je naziv pravila. Ostali tekst sučelja grupiran je po prefik
 ``app.``, ``nastavnik.``, ``popis.``, ``privatnost.``, ``profil.``, ``vjezba.``, ``rbr.``,
 ``margine.``, ``naziv.``, ``ulaz.``, ``opce.``, ``status.``, ``izvjestaj.``,
 ``lokacija.``, ``izvor.``, ``sazetak.``, ``poravnanje.``, ``prored.``, ``spremnost.``,
-``samoprovjera.``, ``pdf.``, ``batch.``, ``ukupni_status.``, ``uparivanje.``, ``zbirna.`` i
+``samoprovjera.``, ``pdf.``, ``batch.``, ``skupno.``, ``ukupni_status.``, ``uparivanje.``, ``zbirna.`` i
 ``vrijednost.``.
 """
 
@@ -39,7 +39,7 @@ KATALOG: Mapping[str, str] = MappingProxyType(
     {
         "app.naslov": "Provjera vježbi",
         "app.podnaslov": (
-            "Provjeri svoju zadaću (Word ili Excel) prije predaje u sustav e-učenja."
+            "Provjeri svoju zadaću (Word, Excel ili PowerPoint) prije predaje u sustav e-učenja."
         ),
         "privatnost.obrada": (
             "Tvoja datoteka obrađuje se na poslužiteljima u SAD-u, samo u memoriji, "
@@ -80,6 +80,53 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "excel.ulaz.ostecena": (
             "Datoteka je oštećena ili nije ispravna Excel radna knjiga. Otvori je u Excelu i "
             "ponovno je spremi kao .xlsx."
+        ),
+        "powerpoint.uputa": (
+            "Učitaj svoju prezentaciju izrađenu na zadanom predlošku. Provjera prolazi "
+            "kad su sve obavezne stavke ispunjene; preporuke (⚠) ne ruše provjeru, ali ih je dobro ispraviti."
+        ),
+        "powerpoint.oznaka": "Učitaj svoju prezentaciju (.pptx)",
+        "powerpoint.spremno": "Sve obavezne provjere su prošle. Prezentacija je spremna za predaju.",
+        "powerpoint.nije_spremno": "Prezentacija nije spremna za predaju: ispravi stavke označene s ✗.",
+        "powerpoint.neprovjerljivo": "Neke stavke nije moguće provjeriti (označene s ?).",
+        "powerpoint.sazetak": (
+            "Obavezno – prošlo: {proslo} · ne prolazi: {ne_prolazi} · neprovjerljivo: {neprovjerljivo}"
+            " · preporuke za ispraviti: {upozorenja}"
+        ),
+        "powerpoint.grupa.upozorenja": "Preporuke",
+        "powerpoint.status.PROSLO": "✓",
+        "powerpoint.status.NE_PROLAZI": "✗",
+        "powerpoint.status.NEPROVJERLJIVO": "?",
+        "powerpoint.status.UPOZORENJE": "⚠",
+        "powerpoint.ulaz.prazna": (
+            "Datoteka je prazna (0 bajtova). Spremi prezentaciju ponovno u PowerPointu i učitaj je."
+        ),
+        "powerpoint.ulaz.neispravan_format": (
+            "Prihvaća se samo PowerPoint prezentacija (.pptx). U PowerPointu odaberi "
+            "Spremi kao (Save As) → PowerPointova prezentacija (.pptx)."
+        ),
+        "powerpoint.ulaz.stari_doc": (
+            "Ovo je stari PowerPointov format (.ppt). Otvori datoteku u PowerPointu i odaberi "
+            "Spremi kao (Save As) → PowerPointova prezentacija (.pptx)."
+        ),
+        "powerpoint.ulaz.makro": (
+            "Prezentacija s makronaredbama (.pptm) nije dopuštena. Odaberi "
+            "Spremi kao (Save As) → PowerPointova prezentacija (.pptx)."
+        ),
+        "powerpoint.ulaz.sifrirana": (
+            "Datoteka je šifrirana lozinkom. Ukloni lozinku: Datoteka (File) → Informacije (Info) → "
+            "Zaštiti prezentaciju (Protect Presentation) → Šifriraj lozinkom, obriši lozinku i spremi."
+        ),
+        "powerpoint.ulaz.prevelika": (
+            "Datoteka je veća od {mb} MB. Smanji fotografije: odaberi sliku → Oblikovanje slike "
+            "(Picture Format) → Komprimiraj slike (Compress Pictures) i spremi ponovno."
+        ),
+        "powerpoint.ulaz.zip_bomba": (
+            "Sadržaj datoteke prevelik je za provjeru (više od {mb} MB nakon raspakiranja)."
+        ),
+        "powerpoint.ulaz.ostecena": (
+            "Datoteka je oštećena ili nije ispravna PowerPoint prezentacija. Otvori je u PowerPointu "
+            "i ponovno je spremi kao .pptx."
         ),
         "nastavnik.naslov": "Provjera Word dokumenata – nastavnik",
         "nastavnik.mapa": "Podatkovna mapa (popisi studenata i izdani podaci)",
@@ -317,6 +364,14 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "pdf.opis.R-STILOVI": (
             "osnovni tekst i naslovi oblikuju se stilovima, bez ručnog oblikovanja"
         ),
+        "pdf.opis.R-NASLOVNICA": (
+            "naslov rada „{naslov}“, bez teksta iz predloška (npr. „NASLOV RADA“, "
+            "„Naziv kolegija“)"
+        ),
+        "pdf.opis.R-PRAZNI": (
+            "bez praznih redaka (Enter) u radu; razmak se zadaje stilom, a nova stranica "
+            "prijelomom stranice (Ctrl+Enter)"
+        ),
         "pdf.oznaka": "{prvi}, {drugi} …",
         "pdf.svojstvo.stil": "stil {vrijednost}",
         "pdf.svojstvo.font": "font {vrijednost}",
@@ -329,6 +384,7 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "pdf.svojstvo.oznaka": "Wordova numeracija {vrijednost}",
         "pdf.svojstvo.uvlaka_lijevo": "uvlaka lijevo {vrijednost}",
         "pdf.svojstvo.uvlaka_desno": "uvlaka desno {vrijednost}",
+        "pdf.svojstvo.uvlaka_prvi_red": "uvlaka prvog retka {vrijednost}",
         "pdf.tablica_naslov": "Individualna svojstva studenata",
         "pdf.tablica_naslov_fiksne": "Nazivi datoteka studenata",
         "pdf.tablica_opis": "Margine vrijede za sve sekcije rada nakon naslovnice.",
@@ -394,6 +450,15 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         ),
         "vjezba.odabir": "Vježba",
         "rbr.oznaka": "Tvoj redni broj (Rbr.) iz PDF-a sa svojstvima",
+        "fotografija.oznaka_rbr": "Tvoj redni broj (Rbr.) s popisa studenata",
+        "fotografija.potvrdi": "Prikaži moju fotografiju",
+        "fotografija.naslov": "Tvoja fotografija",
+        "fotografija.opis": (
+            "Fotografija {naziv} dodijeljena je Rbr. {rbr}. Preuzmi je, obradi u IrfanViewu prema "
+            "uputama i umetni u izvješće. Tablice u izvješću provjeravaju se prema ovoj fotografiji, "
+            "pa koristi samo nju (ne vlastitu ni tuđu)."
+        ),
+        "fotografija.preuzmi": "Preuzmi fotografiju ({naziv})",
         "rbr.primjer": "npr. 54",
         "vrijednost.da": "da",
         "boja.auto": "automatska (crna)",
@@ -577,6 +642,26 @@ KATALOG: Mapping[str, str] = MappingProxyType(
             "Promijeni ga u stilu: Početna (Home) → Stilovi (Styles) → {stil} → Izmijeni (Modify) → Oblikovanje (Format) → Odlomak (Paragraph) → "
             "Prored (Line spacing)."
         ),
+        "R-TEKST.uvlaka_lijevo": (
+            "Lijeva uvlaka osnovnog teksta je {pronadeno}, a treba biti {ocekivano}. "
+            "Promijeni je u stilu: Početna (Home) → Stilovi (Styles) → {stil} → Izmijeni (Modify) "
+            "→ Oblikovanje (Format) → Odlomak (Paragraph) → Uvlaka (Indentation) → Lijevo (Left). "
+            "Uvlaka u stilu {stil} vrijedi za cijeli rad (i za naslove koji se na njega oslanjaju); "
+            "uvlaku sažetka zadaj samo na odlomcima sažetka."
+        ),
+        "R-TEKST.uvlaka_desno": (
+            "Desna uvlaka osnovnog teksta je {pronadeno}, a treba biti {ocekivano}. "
+            "Promijeni je u stilu: Početna (Home) → Stilovi (Styles) → {stil} → Izmijeni (Modify) "
+            "→ Oblikovanje (Format) → Odlomak (Paragraph) → Uvlaka (Indentation) → Desno (Right). "
+            "Uvlaka u stilu {stil} vrijedi za cijeli rad; uvlaku sažetka zadaj samo na odlomcima "
+            "sažetka."
+        ),
+        "R-TEKST.uvlaka_prvi_red": (
+            "Uvlaka prvog retka osnovnog teksta je {pronadeno}, a treba biti {ocekivano}. "
+            "Promijeni je u stilu: Početna (Home) → Stilovi (Styles) → {stil} → Izmijeni (Modify) "
+            "→ Oblikovanje (Format) → Odlomak (Paragraph) → Uvlaka (Indentation) → Posebno "
+            "(Special): (ništa) ((none)). Ne uvlači retke razmacima ni tabulatorom."
+        ),
         "pravilo.R-NASLOVI": "Naslovi poglavlja",
         "R-NASLOVI.prolazi": (
             "Naslovi poglavlja su u stilu „{stil}“, ispravno su oblikovani i numerirani "
@@ -669,6 +754,16 @@ KATALOG: Mapping[str, str] = MappingProxyType(
             "Razmak iza naslova poglavlja je {pronadeno}, a treba biti {ocekivano}. "
             "Promijeni ga u stilu: Početna (Home) → Stilovi (Styles) → {stil} → Izmijeni "
             "(Modify) → Oblikovanje (Format) → Odlomak (Paragraph) → Iza (After)."
+        ),
+        "R-NASLOVI.uvlaka": (
+            "Naslov počinje {pronadeno} od lijeve margine, a mora počinjati na lijevoj margini "
+            "({ocekivano}). Ako uvlaka dolazi iz stila, promijeni je u stilu: Početna (Home) → "
+            "Stilovi (Styles) → {stil} → Izmijeni (Modify) → Oblikovanje (Format) → Odlomak "
+            "(Paragraph) → Uvlaka (Indentation) → Lijevo (Left): 0 cm; stil {stil} nasljeđuje "
+            "uvlaku iz stila Normal ako je ondje zadana. Ako je uvlaka zadana samo na naslovu, "
+            "stavi kursor u naslov i ukloni je (Ctrl+Q). Kod numeriranog naslova desni klik na "
+            "broj → Prilagodi uvlake popisa (Adjust List Indents) → Položaj broja (Number "
+            "position): 0 cm."
         ),
         "pravilo.R-SAZETAK": "Sažetak",
         "R-SAZETAK.prolazi": "Sažetak je ispravno oblikovan.",
@@ -791,6 +886,25 @@ KATALOG: Mapping[str, str] = MappingProxyType(
             "Uvlaka odlomka ({strana}: {pronadeno}) zadana je ručno, a ne kroz stil, čak i ako "
             "je ispravna." + _UPUTA_STILOVI
         ),
+        "pravilo.R-NASLOVNICA": "Sadržaj naslovnice",
+        "R-NASLOVNICA.prolazi": "Naslovnica ima naslov rada i ispunjene podatke.",
+        "R-NASLOVNICA.naslov": (
+            "Na naslovnici nije upisan naslov rada. Naslov rada je „{naslov}“: upiši ga "
+            "umjesto oznake iz predloška (npr. „NASLOV RADA“)."
+        ),
+        "R-NASLOVNICA.predlozak": (
+            "Na naslovnici je ostao tekst iz predloška „{tekst}“. Zamijeni ga stvarnim "
+            "podatkom (naslov rada, naziv kolegija, mjesec i godina predaje)."
+        ),
+        "pravilo.R-PRAZNI": "Prazni redci",
+        "R-PRAZNI.prolazi": "U radu nema praznih redaka.",
+        "R-PRAZNI.prazan": (
+            "U radu je prazan odlomak (prazan redak napravljen tipkom Enter). Razmak između "
+            "odlomaka zadaje se razmakom ispred i iza u stilu, a ne praznim redcima, pa "
+            "obriši prazne odlomke. Za novu stranicu koristi prijelom stranice: Umetanje "
+            "(Insert) → Prijelom stranice (Page Break) ili Ctrl+Enter. Prazne odlomke lakše "
+            "ćeš vidjeti uz Početna (Home) → Prikaži/sakrij ¶ (Show/Hide ¶)."
+        ),
         "pravilo.R-BOJA": "Boja teksta",
         "R-BOJA.prolazi": "Sav tekst je crne boje.",
         "R-BOJA.stil": (
@@ -897,6 +1011,110 @@ KATALOG: Mapping[str, str] = MappingProxyType(
             "tekst u okviru, izreži ga (Ctrl+X), obriši okvir, a tekst zalijepi (Ctrl+V) na "
             "pravo mjesto u tijelu dokumenta i primijeni stil osnovnog teksta. Kratke oznake i "
             "opisi slika smiju ostati u okviru."
+        ),
+        "pravilo.R-SLIKE": "Slike u izvješću",
+        "R-SLIKE.prolazi": "Izvješće ima {broj} slika: u retku s tekstom, neizobličene i s opisima.",
+        "R-SLIKE.premalo": (
+            "Izvješće ima {pronadeno} slika, a potrebno je barem {najmanje}: izvorna fotografija, "
+            "snimke zaslona Image information (Image → Information) te siva i crno-bijela slika. "
+            "Sliku umetni naredbom Umetanje (Insert) → Slike (Pictures)."
+        ),
+        "R-SLIKE.plutajuca": (
+            "Slika nije u retku s tekstom. Klikni sliku → Mogućnosti izgleda (Layout Options) → "
+            "U retku s tekstom (In Line with Text), da slika ostane uz svoj opis."
+        ),
+        "R-SLIKE.izoblicena": (
+            "Slika je izobličena (razvučena ili stisnuta): omjer širine i visine ne odgovara slici. "
+            "Klikni sliku → Oblikovanje slike (Picture Format) → Vrati izvorno (Reset Picture) → "
+            "Vrati izvornu sliku i veličinu (Reset Picture & Size), pa je smanji samo kutnim hvatačem."
+        ),
+        "R-SLIKE.presiroka": (
+            "Slika je šira od teksta i prelazi u marginu. Smanji je kutnim hvatačem do širine teksta."
+        ),
+        "R-SLIKE.bez_opisa": (
+            "Ispod slike nema opisa „Slika n. …“. Desni klik na sliku → Umetni opis (Insert Caption) "
+            "→ oznaka Slika (Figure), položaj Ispod odabrane stavke (Below selected item)."
+        ),
+        "R-SLIKE.redoslijed": (
+            "Opisi slika nisu numerirani redom: ovdje se očekuje Slika {ocekivani}, a piše Slika {broj}. "
+            "Opise umetni naredbom Umetni opis (Insert Caption), da ih Word sam numerira; nakon "
+            "premještanja slika označi sve (Ctrl+A) i pritisni F9."
+        ),
+        "R-SLIKE.predlozak": (
+            "U izvješću je ostala uputa iz predloška („{tekst} …“). Na njezino mjesto umetni "
+            "traženu sliku ili upiši svoj tekst, a uputu obriši."
+        ),
+        "R-SLIKE.nije_dodijeljena": (
+            "U izvješću nije pronađena tvoja fotografija ({naziv}, Rbr. {rbr}). Umetni izvornu "
+            "fotografiju preuzetu za svoj Rbr. – tablice se provjeravaju prema njoj."
+        ),
+        "R-SLIKE.necentrirana": (
+            "Slika nije centrirana. Stavi odlomak sa slikom u stil Slika iz predloška (centriran) "
+            "ili odaberi Polazno (Home) → Centriraj (Center)."
+        ),
+        "R-SLIKE.opis_necentriran": (
+            "Opis ispod slike nije centriran. Opis mora biti u stilu Opis (Caption) iz predloška, "
+            "koji je centriran."
+        ),
+        "R-SLIKE.opis_tekst": (
+            "Opis slike upisan je kao običan tekst, a mora biti umetnut naredbom Reference "
+            "(References) → Umetni opis (Insert Caption), da ga Word numerira i da se na njega "
+            "može uputiti unakrsnom referencom (Cross-reference). Obriši upisani opis i umetni ga ponovno."
+        ),
+        "R-SLIKE.bez_rbr": "Fotografiju nije moguće provjeriti bez ispravnog rednog broja (Rbr.).",
+        "pravilo.R-TABLICE": "Tablice parametara slike",
+        "R-TABLICE.prolazi": (
+            "Tablice ({broj}) imaju opise, a upisani parametri odgovaraju tvojoj fotografiji."
+        ),
+        "R-TABLICE.bez_opisa": (
+            "Iznad tablice nema opisa „Tablica n. …“. Označi tablicu → desni klik → Umetni opis "
+            "(Insert Caption) → oznaka Tablica (Table), položaj Iznad odabrane stavke (Above selected item)."
+        ),
+        "R-TABLICE.redoslijed": (
+            "Opisi tablica nisu numerirani redom: ovdje se očekuje Tablica {ocekivani}, a piše Tablica {broj}."
+        ),
+        "R-TABLICE.necentrirana": (
+            "Tablica nije centrirana. Označi tablicu → Raspored (Layout) → Svojstva (Properties) → "
+            "Poravnanje (Alignment): Centrirano (Center)."
+        ),
+        "R-TABLICE.opis_necentriran": (
+            "Opis iznad tablice nije centriran. Opis mora biti u stilu Opis (Caption) iz predloška, "
+            "koji je centriran."
+        ),
+        "R-TABLICE.opis_tekst": (
+            "Opis tablice upisan je kao običan tekst, a mora biti umetnut naredbom Reference "
+            "(References) → Umetni opis (Insert Caption), oznaka Tablica (Table), da ga Word numerira "
+            "i da se na njega može uputiti unakrsnom referencom. Obriši upisani opis i umetni ga ponovno."
+        ),
+        "R-TABLICE.nema_obrade": (
+            "Nije pronađena tablica parametara slike sa stupcima Rezolucija (DPI), Širina (px), "
+            "Visina (px), Veličina ispisa (cm), Boje (BPP) i Veličina datoteke (MB). Koristi tablice "
+            "iz predloška i ne mijenjaj njihova zaglavlja."
+        ),
+        "R-TABLICE.nema_formata": (
+            "Nije pronađena tablica usporedbe formata (prvi stupac „Format“, retci JPG, JP2, PNG, GIF, "
+            "RAW i TIFF). Koristi tablicu iz predloška."
+        ),
+        "R-TABLICE.stupci": (
+            "U tablici nedostaju stupci: {stupci}. Ne mijenjaj zaglavlja tablica iz predloška."
+        ),
+        "R-TABLICE.nema_retka": (
+            "U tablici nedostaje redak „{redak}“. Ne briši retke tablica iz predloška."
+        ),
+        "R-TABLICE.redak": (
+            "Redak „{redak}“ – {opis}. Otvori spremljenu datoteku u IrfanViewu i prepiši "
+            "vrijednosti iz Image → Information (tipka I)."
+        ),
+        "R-TABLICE.bez_rbr": (
+            "Vrijednosti u tablicama nije moguće provjeriti bez ispravnog rednog broja (Rbr.)."
+        ),
+        "pdf.opis.R-SLIKE": (
+            "slike u retku s tekstom, neizobličene, unutar margina, s opisom „Slika n.“ ispod; "
+            "izvorna fotografija je ona preuzeta za tvoj Rbr."
+        ),
+        "pdf.opis.R-TABLICE": (
+            "tablice iz predloška s opisom „Tablica n.“ iznad, ispunjene parametrima iz IrfanViewa "
+            "(Image → Information)"
         ),
         "poravnanje.lijevo": "lijevo (Align Left)",
         "poravnanje.sredina": "centrirano (Center)",
@@ -1006,6 +1224,54 @@ KATALOG: Mapping[str, str] = MappingProxyType(
             "Zbirnu tablicu nije moguće spremiti u podatkovnu mapu ({razlog}). Provjeri "
             "dopuštenja mape i pokreni provjeru ponovno."
         ),
+        "skupno.vrsta": "Vrsta vježbe",
+        "skupno.vrsta.word": "Word",
+        "skupno.vrsta.excel": "Excel",
+        "skupno.vrsta.powerpoint": "PowerPoint",
+        "skupno.nema_profila": "Nema profila vježbi u mapi {mapa}.",
+        "skupno.profil_neispravan": "Profil {datoteka} nije ispravan: {greska}",
+        "skupno.naslov": "Skupna provjera predaja",
+        "skupno.opis": (
+            "Provjerava sve predane radove u mapi i podmapama istim pravilima kao web "
+            "provjera. Uz ISVU popis predaje se uparuju sa studentima po nazivu datoteke. "
+            "Ništa se ne šalje na mrežu i ništa se u mapi predaja ne mijenja."
+        ),
+        "skupno.popis": "ISVU izvoz popisa studenata (.xlsx, neobavezno)",
+        "skupno.popis_pomoc": (
+            "Bez popisa predaje se provjeravaju, ali se ne uparuju sa studentima. Uzimaju "
+            "se samo aktivni studenti."
+        ),
+        "skupno.popis_ucitan": "Aktivnih studenata na popisu: {broj}.",
+        "skupno.popis_greske": "Popis ima retke s greškama ({broj}); ti retci su preskočeni.",
+        "skupno.pokreni": "Pokreni skupnu provjeru",
+        "skupno.u_tijeku": "Provjeravam predaje …",
+        "skupno.gotovo": (
+            "Provjereno datoteka: {broj} · prošlo: {proslo} · ne prolazi: {ne_prolazi} · "
+            "neprovjerljivo: {neprovjerljivo}"
+        ),
+        "skupno.nema_datoteka": "U mapi predaja nema datoteka ove vrste ({nastavci}).",
+        "skupno.nepovezane": "Datoteke koje nisu uparene ni s jednim studentom s popisa: {broj}.",
+        "skupno.nisu_predali": "Aktivni studenti s popisa bez predaje: {broj}.",
+        "skupno.stupac_datoteka": "Datoteka",
+        "skupno.stupac_student": "Student",
+        "skupno.stupac_jmbag": "JMBAG",
+        "skupno.stupac_status": "Status",
+        "skupno.stupac_napomena": "Napomena",
+        "skupno.ne_prolazi_stavki": "ne prolazi: {broj}",
+        "skupno.upozorenja_stavki": "preporuke: {broj}",
+        "skupno.sumnjivo_naslov": "Sumnjivi parovi predaja",
+        "skupno.slicne_formule": "Slične formule ({postotak}): {a} ↔ {b}",
+        "skupno.isti_jmbag": "Isti osobni predložak (JMBAG {jmbag}) u više datoteka: {datoteke}",
+        "skupno.iste_fotografije": "Iste fotografije ({broj}): {a} ↔ {b}",
+        "skupno.preuzmi": "Preuzmi zbirni izvještaj (.xlsx)",
+        "skupno.odbijeno.prazna": "datoteka je prazna",
+        "skupno.odbijeno.neispravan_format": "neispravan format datoteke",
+        "skupno.odbijeno.stari_doc": "stari format datoteke",
+        "skupno.odbijeno.makro": "datoteka s makronaredbama",
+        "skupno.odbijeno.sifrirana": "datoteka je zaštićena lozinkom",
+        "skupno.odbijeno.prevelika": "datoteka je veća od dopuštene",
+        "skupno.odbijeno.zip_bomba": "raspakirani sadržaj je prevelik",
+        "skupno.odbijeno.ostecena": "datoteka je oštećena",
         "ukupni_status.SPREMNO": "spremno",
         "ukupni_status.NIJE_SPREMNO": "nije spremno",
         "ukupni_status.ZA_RUCNI_PREGLED": "za ručni pregled",
@@ -1069,6 +1335,7 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "izvor.STIL": "stil",
         "izvor.IZRAVNO": "izravno oblikovanje",
         "izvor.SEKCIJA": "postavke sekcije",
+        "izvor.NUMERACIJA": "numeracija popisa",
         "naziv.obrazac": (
             "Naziv datoteke: `{obrazac}`, s tvojim imenom i prezimenom "
             "kako su zapisani u ISVU-u."

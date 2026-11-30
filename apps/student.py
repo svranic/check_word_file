@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import streamlit as st
 
-from provjera.word.jezgra import formula, profil, rbr
+from provjera.word.jezgra import formula, fotografija, profil, rbr
 from provjera.zajednicko import ulaz
 from provjera.word.jezgra.jedinice import Jedinica, mm_u_twips
 from provjera.word.jezgra.nalaz import Izvjestaj, KontekstProvjere, Nalaz, Status
@@ -26,13 +26,21 @@ from provjera.excel.jezgra import profil as profil_excel
 from provjera.excel.jezgra.provjera import IzvjestajExcel, Stavka
 from provjera.excel.jezgra.zadaci import ZADACI
 from provjera.excel.jezgra.provjera import provjeri as provjeri_excel
+from provjera.powerpoint.jezgra import profil as profil_powerpoint
+from provjera.powerpoint.jezgra.provjera import IzvjestajPowerPoint
+from provjera.powerpoint.jezgra.provjera import Stavka as StavkaPowerPoint
+from provjera.powerpoint.jezgra.provjera import provjeri as provjeri_powerpoint
 
 MAPA_PROFILA = Path(__file__).resolve().parents[1] / "profili" / "word"
 MAPA_PROFILA_EXCEL = Path(__file__).resolve().parents[1] / "profili" / "excel"
-# Excel vježbe u izborniku imaju ovaj prefiks, da se id ne sudari s Word vježbom.
+MAPA_PROFILA_POWERPOINT = Path(__file__).resolve().parents[1] / "profili" / "powerpoint"
+# Excel i PowerPoint vježbe u izborniku imaju prefiks, da se id ne sudari s Word vježbom.
 PREFIKS_EXCEL = "excel:"
+PREFIKS_POWERPOINT = "powerpoint:"
 # Stanje vezano uz jednu provjeru; briše se pri promjeni Rbr. ili vježbe (FR-9).
-KLJUCEVI_PROVJERE = ("izvjestaj", "greska_provjere", "vrijeme_provjere", "izvjestaj_excel")
+KLJUCEVI_PROVJERE = (
+    "izvjestaj", "greska_provjere", "vrijeme_provjere", "izvjestaj_excel", "izvjestaj_powerpoint",
+)
 VREMENSKA_ZONA = ZoneInfo("Europe/Zagreb")
 # FR-11: redoslijed grupa nalaza u izvještaju.
 REDOSLIJED_GRUPA = (Status.NE_PROLAZI, Status.NEPROVJERLJIVO, Status.PROSLO)
@@ -79,6 +87,17 @@ def prikazi_margine(odabrani: profil.Profil, broj: int | None) -> None:
     if not fiksne:
         st.caption(poruka("margine.usporedi"))
     st.write(poruka("naziv.obrazac", obrazac=odabrani.naziv_datoteke.obrazac))
+
+
+def prikazi_fotografiju(odabrani: profil.Profil, broj: int) -> None:
+    """Osobna fotografija za Rbr. (vježbe s odjeljkom ``[fotografija]``): pregled i preuzimanje."""
+    foto = fotografija.izradi(broj, odabrani.fotografija.sjeme)
+    naziv = foto.parametri.naziv
+    st.subheader(poruka("fotografija.naslov"))
+    st.image(foto.podaci, width=320)
+    st.write(poruka("fotografija.opis", naziv=naziv, rbr=broj))
+    st.download_button(poruka("fotografija.preuzmi", naziv=naziv), data=foto.podaci,
+                       file_name=naziv, mime="image/jpeg")
 
 
 def bez_markdowna(tekst: str) -> str:
@@ -252,13 +271,86 @@ def prikazi_stavku_excel(stavka: Stavka) -> None:
             st.markdown(bez_markdowna(tekst))
 
 
-def _excel_profili() -> tuple[list[profil_excel.ProfilExcel], int]:
-    """Objavljeni Excel profili i broj neispravnih (mapa smije i ne postojati)."""
-    profili, neispravnih, ids = [], 0, set()
-    for datoteka in sorted(MAPA_PROFILA_EXCEL.glob("*.toml")):
+def ucitaj_powerpoint(odabrani: profil_powerpoint.ProfilPowerPoint) -> None:
+    st.write(poruka("powerpoint.uputa"))
+    st.write(poruka("naziv.obrazac", obrazac=odabrani.naziv_datoteke.obrazac))
+    datoteka = st.file_uploader(
+        poruka("powerpoint.oznaka"),
+        key=f"powerpoint_{st.session_state.get('polje_ucitavanja', 0)}",
+        max_upload_size=ulaz.POWERPOINT.granica_mb + 1,
+    )
+    if datoteka is not None:
+        for kljuc in KLJUCEVI_PROVJERE:
+            st.session_state.pop(kljuc, None)
         try:
-            p = profil_excel.ucitaj(_procitaj_profil(datoteka))
-        except profil_excel.GreskaProfila:
+            st.session_state["izvjestaj_powerpoint"] = provjeri_powerpoint(
+                datoteka.name, datoteka.getvalue(), odabrani)
+        except MemoryError:
+            st.session_state["greska_provjere"] = "izvjestaj.preopterecenje"
+        except Exception:  # noqa: BLE001 — student nikad ne vidi traceback
+            st.session_state["greska_provjere"] = "izvjestaj.greska"
+        novo_polje_za_ucitavanje()
+        st.rerun()
+
+    if st.session_state.get("greska_provjere"):
+        st.error(poruka(st.session_state["greska_provjere"]), icon="❌")
+    elif st.session_state.get("izvjestaj_powerpoint") is not None:
+        try:
+            prikazi_izvjestaj_powerpoint(st.session_state["izvjestaj_powerpoint"])
+        except Exception:  # noqa: BLE001 — student nikad ne vidi traceback
+            st.error(poruka("izvjestaj.greska"), icon="❌")
+
+
+def prikazi_izvjestaj_powerpoint(izvjestaj: IzvjestajPowerPoint) -> None:
+    if izvjestaj.odbijeno is not None:
+        razlog = izvjestaj.odbijeno
+        mb = ulaz.POWERPOINT.granica_mb if razlog is ulaz.RazlogOdbijanja.PREVELIKA else             VELICINA_PO_RAZLOGU.get(razlog, 0)
+        st.error(poruka(f"powerpoint.ulaz.{razlog}", mb=mb), icon="❌")
+        return
+    if izvjestaj.status is Status.PROSLO:
+        st.success(poruka("powerpoint.spremno"), icon="✅")
+    elif izvjestaj.status is Status.NE_PROLAZI:
+        st.error(poruka("powerpoint.nije_spremno"), icon="❌")
+    else:
+        st.warning(poruka("powerpoint.neprovjerljivo"), icon="⚠️")
+    st.caption(poruka(
+        "powerpoint.sazetak",
+        proslo=izvjestaj.broj(Status.PROSLO),
+        ne_prolazi=izvjestaj.broj(Status.NE_PROLAZI),
+        neprovjerljivo=izvjestaj.broj(Status.NEPROVJERLJIVO),
+        upozorenja=len(izvjestaj.upozorenja),
+    ))
+    grupe = (
+        (poruka("izvjestaj.grupa.NE_PROLAZI"),
+         [s for s in izvjestaj.obavezne if s.status is Status.NE_PROLAZI]),
+        (poruka("izvjestaj.grupa.NEPROVJERLJIVO"),
+         [s for s in izvjestaj.obavezne if s.status is Status.NEPROVJERLJIVO]),
+        (poruka("powerpoint.grupa.upozorenja"), list(izvjestaj.upozorenja)),
+        (poruka("izvjestaj.grupa.PROSLO"),
+         [s for s in izvjestaj.stavke if s.status is Status.PROSLO]),
+    )
+    for naslov, grupa in grupe:
+        if grupa:
+            st.subheader(naslov)
+            for stavka in grupa:
+                prikazi_stavku_powerpoint(stavka)
+
+
+def prikazi_stavku_powerpoint(stavka: StavkaPowerPoint) -> None:
+    oznaka = "UPOZORENJE" if stavka.upozorenje else stavka.status.value
+    with st.container(border=True):
+        st.markdown(f"**{poruka(f'powerpoint.status.{oznaka}')} {bez_markdowna(stavka.opis)}**")
+        for tekst in stavka.poruke:
+            st.markdown(bez_markdowna(tekst))
+
+
+def _objavljeni_profili(mapa: Path, modul) -> tuple[list, int]:
+    """Objavljeni Excel ili PowerPoint profili i broj neispravnih (mapa smije i ne postojati)."""
+    profili, neispravnih, ids = [], 0, set()
+    for datoteka in sorted(mapa.glob("*.toml")):
+        try:
+            p = modul.ucitaj(_procitaj_profil(datoteka))
+        except modul.GreskaProfila:
             neispravnih += 1
             continue
         if not p.vjezba.objavljeno:
@@ -288,15 +380,19 @@ def _procitaj_profil(datoteka: Path) -> bytes:
 profili, neispravnih = profil.objavljeni(
     _procitaj_profil(datoteka) for datoteka in sorted(MAPA_PROFILA.glob("*.toml"))
 )
-profili_excel, neispravnih_excel = _excel_profili()
-if not profili and not profili_excel:
+profili_excel, neispravnih_excel = _objavljeni_profili(MAPA_PROFILA_EXCEL, profil_excel)
+profili_powerpoint, neispravnih_powerpoint = _objavljeni_profili(
+    MAPA_PROFILA_POWERPOINT, profil_powerpoint)
+if not profili and not profili_excel and not profili_powerpoint:
     st.warning(poruka("profil.nedostupno"))
     st.stop()
-if neispravnih or neispravnih_excel:
+if neispravnih or neispravnih_excel or neispravnih_powerpoint:
     st.warning(poruka("profil.djelomicno_nedostupno"))
 
-po_id: dict[str, profil.Profil | profil_excel.ProfilExcel] = {p.vjezba.id: p for p in profili}
+po_id: dict[str, profil.Profil | profil_excel.ProfilExcel | profil_powerpoint.ProfilPowerPoint] = {
+    p.vjezba.id: p for p in profili}
 po_id |= {PREFIKS_EXCEL + p.vjezba.id: p for p in profili_excel}
+po_id |= {PREFIKS_POWERPOINT + p.vjezba.id: p for p in profili_powerpoint}
 id_vjezbe = st.selectbox(
     poruka("vjezba.odabir"),
     list(po_id),
@@ -308,6 +404,27 @@ odabrani = po_id[id_vjezbe]
 
 if isinstance(odabrani, profil_excel.ProfilExcel):
     ucitaj_excel(odabrani)
+    st.stop()
+
+if isinstance(odabrani, profil_powerpoint.ProfilPowerPoint):
+    ucitaj_powerpoint(odabrani)
+    st.stop()
+
+if odabrani.fotografija is not None:
+    # Vježba s osobnom fotografijom: Rbr. određuje fotografiju i provjeru tablica.
+    with st.form("rbr_obrazac"):
+        st.text_input(poruka("fotografija.oznaka_rbr"), key="rbr_unos", placeholder=poruka("rbr.primjer"))
+        st.form_submit_button(poruka("fotografija.potvrdi"), on_click=potvrdi_rbr)
+    broj = st.session_state.get("rbr")
+    if st.session_state.get("rbr_greska"):
+        st.error(poruka(st.session_state["rbr_greska"]), icon="❌")
+    elif broj is not None:
+        if broj > fotografija.NAJVISE:
+            st.error(poruka("rbr.prevelik", rbr=broj, najveci=fotografija.NAJVISE), icon="❌")
+        else:
+            prikazi_fotografiju(odabrani, broj)
+            prikazi_margine(odabrani, broj)
+            ucitaj_dokument(odabrani, broj)
     st.stop()
 
 if odabrani.formula.fiksne_margine:

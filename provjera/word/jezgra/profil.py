@@ -74,12 +74,20 @@ class Tolerancije(_Odjeljak):
     stranica: Duljina
 
 
+class Fotografija(_Odjeljak):
+    """Osobne fotografije po Rbr. (Vježba 4): student unosi Rbr. i preuzima svoju fotografiju."""
+
+    sjeme: int
+
+
 class Profil(_Odjeljak):
     vjezba: Vjezba
     naziv_datoteke: NazivDatoteke
     formula: ParametriFormule
     tolerancije: Tolerancije
     uloge: NaziviUloga
+    # Samo vježbe s dodijeljenim fotografijama; tada web provjera traži Rbr.
+    fotografija: Fotografija | None = None
     pravila: dict[str, SerializeAsAny[PostavkeBaza]] = Field(
         default_factory=dict, validate_default=True
     )
@@ -201,6 +209,23 @@ def ucitaj_sve(
     return rezultat
 
 
+# Pravila dodana nakon objave Vježbe 1: isključena i sa zadanim postavkama ne ulaze u
+# verziju, pa se verzija postojećih profila ne mijenja.
+_PRAVILA_DODANA_KASNIJE = ("R-SLIKE", "R-TABLICE")
+# Postavke postojećih pravila dodane kasnije: sa zadanom vrijednošću ne ulaze u verziju.
+_POSTAVKE_DODANE_KASNIJE = {("R-BOJA", "boje_tablica"): []}
+
+
 def verzija(profil: Profil) -> str:
     """Verzija iz sadržaja: ne mijenja se s redoslijedom ključeva ni komentarima."""
-    return hashlib.sha256(kanonski_json(profil.model_dump(mode="json"))).hexdigest()[:8]
+    podaci = profil.model_dump(mode="json")
+    if podaci.get("fotografija") is None:
+        podaci.pop("fotografija", None)
+    for (pravilo_id, kljuc), zadano in _POSTAVKE_DODANE_KASNIJE.items():
+        if podaci["pravila"].get(pravilo_id, {}).get(kljuc, zadano) == zadano:
+            podaci["pravila"].get(pravilo_id, {}).pop(kljuc, None)
+    for pravilo_id in _PRAVILA_DODANA_KASNIJE:
+        postavke = profil.pravila.get(pravilo_id)
+        if postavke is not None and postavke == REGISTAR[pravilo_id].postavke():
+            podaci["pravila"].pop(pravilo_id, None)
+    return hashlib.sha256(kanonski_json(podaci)).hexdigest()[:8]

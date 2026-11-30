@@ -30,6 +30,8 @@ class Postavke(PostavkeBaza):
     """``boja`` je RGB („000000“) ili „auto“ iz ``[pravila.R-BOJA]``."""
 
     boja: Boja | None = None
+    # Dodatne boje dopuštene samo u tablicama (npr. bijeli tekst u obojenom zaglavlju).
+    boje_tablica: tuple[Boja, ...] = ()
 
     @model_validator(mode="after")
     def _boja_kad_je_ukljuceno(self) -> "Postavke":
@@ -46,10 +48,12 @@ def _poveznica(run: Run) -> bool:
     return run.poveznica or (run.boja.izvor.vrsta is VrstaIzvora.STIL and stil in _STILOVI_POVEZNICA)
 
 
-def _odlomak(o: Odlomak, boja: str) -> list[Nalaz]:
+def _odlomak(o: Odlomak, boja: str, boje_tablica: tuple[str, ...] = ()) -> list[Nalaz]:
     nalazi: dict[tuple, Nalaz] = {}
+    dopustene = (boja, *boje_tablica) if o.u_tablici else (boja,)
     for run in o.runovi:
-        if not run.tekst.strip() or ista_boja(run.boja.vrijednost, boja) or _poveznica(run):
+        if (not run.tekst.strip() or any(ista_boja(run.boja.vrijednost, b) for b in dopustene)
+                or _poveznica(run)):
             continue
         kljuc = "izravno" if run.boja.izvor.vrsta is VrstaIzvora.IZRAVNO else "stil"
         stil = run.boja.izvor.stil or o.stil.ime
@@ -66,5 +70,5 @@ def _odlomak(o: Odlomak, boja: str) -> list[Nalaz]:
 @registriraj(ID, Postavke, poruke=(f"{ID}.prolazi", f"{ID}.stil", f"{ID}.izravno"))
 def provjeri(model: DocModel, kontekst: KontekstProvjere, postavke: Postavke, profil: "Profil") -> list[Nalaz]:
     naslovnica = {s.indeks for s in model.sekcije if s.uloga is Uloga.NASLOVNICA}
-    nalazi = [n for o in model.odlomci if o.sekcija not in naslovnica for n in _odlomak(o, postavke.boja)]
+    nalazi = [n for o in model.odlomci if o.sekcija not in naslovnica for n in _odlomak(o, postavke.boja, postavke.boje_tablica)]
     return nalazi or [Nalaz(ID, Status.PROSLO, Lokacija(Dio.DOKUMENT), f"{ID}.prolazi")]

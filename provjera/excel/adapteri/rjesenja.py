@@ -99,4 +99,141 @@ def _tangens() -> dict[str, str]:
     return f
 
 
-RJESENJA = {"sinus": _sinus, "kosinus": _kosinus, "tangens": _tangens}
+def _smjerni() -> dict[str, str]:
+    f = {"N7": "ν (°)", "O7": "ν (″ ukupno)"}
+    for r in (9, 10, 11, 12):
+        f[f"E{r}"] = f"=C{r}-$C$8"
+        f[f"F{r}"] = f"=D{r}-$D$8"
+        f[f"G{r}"] = (f"=IF(AND(E{r}>=0,F{r}>0),1,IF(AND(E{r}>0,F{r}<=0),2,"
+                      f"IF(AND(E{r}<=0,F{r}<0),3,4)))")
+        f[f"N{r}"] = f"=MOD(DEGREES(ATAN2(F{r},E{r})),360)"
+        f[f"O{r}"] = f"=ROUND(N{r}*3600,2)"
+        f.update(_dms(r, "H", f"O{r}"))
+        f[f"K{r}"] = f"=SQRT(E{r}^2+F{r}^2)"
+    f["N14"] = "=MOD(N9+180,360)"
+    f["O14"] = "=ROUND(N14*3600,2)"
+    f.update(_dms(14, "H", "O14"))
+    return f
+
+
+def _polarno() -> dict[str, str]:
+    f = {"M7": "r (°)", "N7": "ν (°)", "O7": "ν (″ ukupno)"}
+    f["N9"] = "=MOD(DEGREES(ATAN2(D9-D8,C9-C8)),360)"
+    f["M9"] = "=E9+F9/60+G9/3600"
+    f["N10"] = "=MOD(N9-M9,360)"
+    for r in (9, 10):
+        f[f"O{r}"] = f"=ROUND(N{r}*3600,2)"
+        f.update(_dms(r, "I", f"O{r}"))
+    for r in (11, 12, 13):
+        f[f"M{r}"] = f"=E{r}+F{r}/60+G{r}/3600"
+        f[f"N{r}"] = f"=MOD(M{r}+$N$10,360)"
+        f[f"O{r}"] = f"=ROUND(N{r}*3600,2)"
+        f.update(_dms(r, "I", f"O{r}"))
+        f[f"C{r}"] = f"=$C$8+H{r}*SIN(RADIANS(N{r}))"
+        f[f"D{r}"] = f"=$D$8+H{r}*COS(RADIANS(N{r}))"
+    return f
+
+
+def _girus() -> dict[str, str]:
+    f = {"M7": "I (°)", "N7": "II (°)", "O7": "sredina (°)", "P7": "reducirano (°)",
+         "Q7": "red. (″ ukupno)"}
+    for g in (1, 2):
+        prvi = 8 + (g - 1) * 5
+        for k in range(4):
+            r = prvi + k
+            f[f"M{r}"] = f"=C{r}+D{r}/60+E{r}/3600"
+            f[f"N{r}"] = f"=F{r}+G{r}/60+H{r}/3600"
+            f[f"I{r}"] = f"=ROUND(IF(N{r}>M{r},N{r}-M{r}-180,N{r}-M{r}+180)*3600,2)"
+            f[f"O{r}"] = f"=MOD(M{r}+I{r}/7200,360)"
+            f[f"P{r}"] = f"=MOD(O{r}-O${prvi},360)"
+            f[f"Q{r}"] = f"=ROUND(P{r}*3600,2)"
+            f.update(_dms(r, "J", f"Q{r}"))
+    for k in range(4):
+        r = 19 + k
+        f[f"P{r}"] = f"=(P{8 + k}+P{13 + k})/2"
+        f[f"Q{r}"] = f"=ROUND(P{r}*3600,2)"
+        f.update(_dms(r, "J", f"Q{r}"))
+    return f
+
+
+def _zenit() -> dict[str, str]:
+    f = {"M7": "KL (°)", "N7": "KD (°)", "O7": "z (°)", "P7": "z (″ ukupno)"}
+    for r in (8, 9, 10, 11):
+        f[f"M{r}"] = f"=C{r}+D{r}/60+E{r}/3600"
+        f[f"N{r}"] = f"=F{r}+G{r}/60+H{r}/3600"
+        f[f"I{r}"] = f"=ROUND((M{r}+N{r}-360)/2*3600,2)"
+        f[f"O{r}"] = f"=(M{r}-N{r}+360)/2"
+        f[f"P{r}"] = f"=ROUND(O{r}*3600,2)"
+        f.update(_dms(r, "J", f"P{r}"))
+    return f
+
+
+def _poligon() -> dict[str, str]:
+    f = {"R7": "β (°)", "S7": "ν (°)", "T7": "ν (″ ukupno)"}
+    f["S8"] = "=MOD(DEGREES(ATAN2(P9-P8,O9-O8)),360)"
+    f["S14"] = "=MOD(DEGREES(ATAN2(P14-P13,O14-O13)),360)"
+    for r in range(9, 14):
+        f[f"R{r}"] = f"=C{r}+D{r}/60+E{r}/3600"
+        f[f"F{r}"] = "=$F$16/5"
+        f[f"S{r}"] = f"=MOD(S{r - 1}+R{r}+F{r}/3600-180,360)"
+    f["F16"] = "=(MOD(S14-(S8+SUM(R9:R13)-5*180)+180,360)-180)*3600"
+    for r in range(8, 15):
+        f[f"T{r}"] = f"=ROUND(S{r}*3600,3)"
+        f.update(_dms(r, "G", f"T{r}"))
+    for r in range(9, 13):
+        f[f"K{r}"] = f"=J{r}*SIN(RADIANS(S{r}))"
+        f[f"L{r}"] = f"=J{r}*COS(RADIANS(S{r}))"
+        f[f"M{r}"] = f"=$K$16*J{r}/$J$16"
+        f[f"N{r}"] = f"=$L$16*J{r}/$J$16"
+    f["J16"] = "=SUM(J9:J12)"
+    f["K16"] = "=(O13-O9)-SUM(K9:K12)"
+    f["L16"] = "=(P13-P9)-SUM(L9:L12)"
+    f["M16"] = "=SQRT(K16^2+L16^2)"
+    for r in (10, 11, 12):
+        f[f"O{r}"] = f"=O{r - 1}+K{r - 1}+M{r - 1}"
+        f[f"P{r}"] = f"=P{r - 1}+L{r - 1}+N{r - 1}"
+    return f
+
+
+def _nivelman() -> dict[str, str]:
+    f = {"P7": "L stajališta (m)"}
+    for r in range(9, 15):
+        f[f"I{r}"] = f"=E{r}-F{r}"
+        f[f"J{r}"] = f"=G{r}-H{r}"
+        f[f"K{r}"] = f"=I{r}-J{r}"
+        f[f"L{r}"] = f"=(I{r}+J{r})/2"
+        f[f"P{r}"] = f"=C{r}+D{r}"
+        f[f"M{r}"] = f"=$M$17*P{r}/$D$17"
+        f[f"N{r}"] = f"=N{r - 1}+(L{r}+M{r})/1000"
+    f["D17"] = "=SUM(P9:P14)"
+    f["L17"] = "=SUM(L9:L14)"
+    f["M17"] = "=(N15-N8)*1000-L17"
+    return f
+
+
+def _tahimetrija() -> dict[str, str]:
+    f = {"Q7": "r (°)", "R7": "z (°)", "S7": "ν (°)", "T7": "z_or (″)"}
+    f["S9"] = "=MOD(DEGREES(ATAN2(N9-N8,M9-M8)),360)"
+    f["Q9"] = "=C9+D9/60+E9/3600"
+    f["S10"] = "=MOD(S9-Q9,360)"
+    f["T10"] = "=ROUND(S10*3600,3)"
+    f.update(_dms(10, "C", "T10"))
+    for k, r in enumerate(range(12, 18)):
+        f[f"Q{r}"] = f"=C{r}+D{r}/60+E{r}/3600"
+        f[f"R{r}"] = f"=F{r}+G{r}/60+H{r}/3600"
+        f[f"S{r}"] = f"=MOD(Q{r}+$S$10,360)"
+        f[f"K{r}"] = f"=I{r}*SIN(RADIANS(R{r}))"
+        f[f"L{r}"] = f"=I{r}*COS(RADIANS(R{r}))+$J$8-J{r}"
+        f[f"M{r}"] = f"=$M$8+K{r}*SIN(RADIANS(S{r}))"
+        f[f"N{r}"] = f"=$N$8+K{r}*COS(RADIANS(S{r}))"
+        f[f"O{r}"] = f"=$O$8+L{r}"
+        p = 21 + k
+        f[f"C{p}"] = f"=ROUND(M{r},2)"
+        f[f"D{p}"] = f"=ROUND(N{r},2)"
+        f[f"E{p}"] = f"=ROUND(O{r},2)"
+    return f
+
+
+RJESENJA = {"sinus": _sinus, "kosinus": _kosinus, "tangens": _tangens, "smjerni": _smjerni,
+            "polarno": _polarno, "girus": _girus, "zenit": _zenit, "poligon": _poligon,
+            "nivelman": _nivelman, "tahimetrija": _tahimetrija}

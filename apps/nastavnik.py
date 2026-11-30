@@ -3,11 +3,17 @@
 import logging
 import os
 import re
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
 
+from provjera.excel.adapteri import skupno as skupno_excel
+from provjera.excel.adapteri.predlozak import StudentPredloska
+from provjera.excel.jezgra import profil as profil_excel
+from provjera.powerpoint.adapteri import skupno as skupno_powerpoint
+from provjera.powerpoint.jezgra import profil as profil_powerpoint
 from provjera.word.adapteri import batch, excel_izlaz
 from provjera.word.adapteri.pdf_svojstva import izradi_pdf, spremi_pdf
 from provjera.word.adapteri.popis import (
@@ -45,6 +51,7 @@ from provjera.word.jezgra.predaje import (
     opis_studenta,
 )
 from provjera.word.jezgra.poruke import poruka
+from provjera.zajednicko.status import Status as StatusIshoda
 from provjera.word.jezgra.samoprovjera import (
     NemaSkupa,
     RezultatPrimjera,
@@ -818,11 +825,233 @@ def prikazi_batch(
         prikazi_rezultat_batcha(*zadnji)
 
 
+# --- Skupna provjera Excel i PowerPoint vježbi ----------------------------------
+
+VRSTE = ("word", "excel", "powerpoint")
+KLJUC_SKUPNO = "skupno_rezultat"
+SKUPNO = {
+    "excel": (KORIJEN / "profili" / "excel", profil_excel, skupno_excel, ".xlsx, .xls, .xlsm"),
+    "powerpoint": (
+        KORIJEN / "profili" / "powerpoint", profil_powerpoint, skupno_powerpoint, ".pptx, .ppt, .pptm"
+    ),
+}
+
+
+def odabir_profila_skupno(vrsta: str):
+    """Nudi Excel ili PowerPoint profile; neispravan profil zaustavlja stranicu."""
+    mapa_profila, modul, _, _ = SKUPNO[vrsta]
+    ucitani: dict[str, object] = {}
+    for datoteka in sorted(mapa_profila.glob("*.toml")):
+        try:
+            ucitani[datoteka.name] = modul.ucitaj(datoteka.read_bytes())
+        except (OSError, modul.GreskaProfila) as greska:
+            ucitani[datoteka.name] = greska
+    if not ucitani:
+        st.error(poruka("skupno.nema_profila", mapa=bez_markdowna(str(mapa_profila))))
+        st.stop()
+
+    def naziv(ime: str) -> str:
+        p = ucitani[ime]
+        if isinstance(p, Exception):
+            return poruka("nastavnik.profil_neispravan", datoteka=ime)
+        if p.vjezba.objavljeno:
+            return p.vjezba.naziv
+        return poruka("nastavnik.vjezba_neobjavljena", naziv=p.vjezba.naziv)
+
+    ime = st.selectbox(
+        poruka("nastavnik.vjezba"), list(ucitani), format_func=naziv, key=f"vjezba_{vrsta}"
+    )
+    odabrani = ucitani[ime]
+    if isinstance(odabrani, Exception):
+        razlog = getattr(odabrani, "strerror", None) or str(odabrani)
+        st.error(poruka("skupno.profil_neispravan", datoteka=ime, greska=razlog), icon="❌")
+        st.stop()
+    return odabrani
+
+
+def popis_skupno() -> tuple[tuple[str, str, str], ...]:
+    """(ime, prezime, JMBAG) aktivnih studenata iz ISVU izvoza; prazno bez popisa."""
+    datoteka = st.file_uploader(
+        poruka("skupno.popis"), type=["xlsx"], key="isvu_skupno", help=poruka("skupno.popis_pomoc")
+    )
+    if datoteka is None:
+        return ()
+    popis = ucitaj_isvu(datoteka.getvalue())
+    if not popis.studenti:
+        st.error(
+            "\n".join(opis_greske(g) for g in popis.greske[:1]) or poruka("popis.necitljiv"),
+            icon="❌",
+        )
+        return ()
+    if popis.greske:
+        st.warning(poruka("skupno.popis_greske", broj=len(popis.greske)), icon="⚠️")
+    aktivni = tuple((s.ime, s.prezime, s.jmbag) for s in popis.studenti if s.aktivan)
+    st.caption(poruka("skupno.popis_ucitan", broj=len(aktivni)))
+    return aktivni
+
+
+def _pokreni_skupno(
+    vrsta: str, odabrani, studenti: tuple[tuple[str, str, str], ...], mapa: Path, podaci: Path
+) -> None:
+    _, _, modul, _ = SKUPNO[vrsta]
+    klasa = StudentPredloska if vrsta == "excel" else skupno_powerpoint.Student
+    vrijeme = datetime.now(ZONA)
+    try:
+        with st.spinner(poruka("skupno.u_tijeku")):
+            predaje = modul.provjeri_mapu(mapa, odabrani, [klasa(*s) for s in studenti])
+    except OSError as greska:
+        st.session_state.pop(KLJUC_SKUPNO, None)  # stari rezultat više ne vrijedi
+        st.error(
+            poruka("batch.mapa_necitljiva", razlog=greska.strerror or type(greska).__name__),
+            icon="❌",
+        )
+        return
+    # Podatkovna mapa (s ranijim zbirnim izvještajima) nije predaja.
+    predaje = [p for p in predaje if not batch.unutar(p.putanja, podaci)]
+    izvjestaj = modul.zbirni_izvjestaj(predaje)
+    try:
+        putanja = excel_izlaz.spremi(
+            izvjestaj, podaci / odabrani.vjezba.id, odabrani.vjezba.id, vrijeme
+        )
+    except Exception as greska:  # noqa: BLE001 — prikazuje se kao poruka, ne traceback
+        log.warning("zbirni izvještaj nije spremljen (%s)", type(greska).__name__)
+        razlog = getattr(greska, "strerror", None) or type(greska).__name__
+        spremanje = ("greska", poruka("batch.tablica_nije_spremljena", razlog=razlog))
+    else:
+        spremanje = ("uspjeh", poruka("batch.tablica_spremljena", putanja=str(putanja)))
+    kljuc = (vrsta, odabrani, studenti, mapa)
+    st.session_state[KLJUC_SKUPNO] = (kljuc, predaje, izvjestaj, spremanje)
+
+
+def _napomena(vrsta: str, izvjestaj) -> str:
+    if izvjestaj.odbijeno is not None:
+        return poruka(f"skupno.odbijeno.{izvjestaj.odbijeno.value}")
+    obavezne = izvjestaj.stavke if vrsta == "excel" else izvjestaj.obavezne
+    dijelovi = []
+    ne_prolazi = sum(s.status is StatusIshoda.NE_PROLAZI for s in obavezne)
+    if ne_prolazi:
+        dijelovi.append(poruka("skupno.ne_prolazi_stavki", broj=ne_prolazi))
+    if vrsta == "excel":
+        if izvjestaj.neosnovne_funkcije:
+            dijelovi.append(skupno_excel.upozorenje_funkcija(izvjestaj))
+    elif izvjestaj.upozorenja:
+        dijelovi.append(poruka("skupno.upozorenja_stavki", broj=len(izvjestaj.upozorenja)))
+    return " · ".join(dijelovi)
+
+
+def _relativno(putanja: Path, mapa: Path) -> str:
+    try:
+        return putanja.relative_to(mapa).as_posix()
+    except ValueError:
+        return putanja.name
+
+
+def prikazi_rezultat_skupno(
+    vrsta: str, odabrani, studenti: tuple[tuple[str, str, str], ...], mapa: Path,
+    predaje: list, izvjestaj: bytes, spremanje: tuple[str, str],
+) -> None:
+    vrsta_spremanja, tekst = spremanje
+    if vrsta_spremanja == "uspjeh":
+        st.caption(tekst)
+    else:
+        st.error(tekst, icon="❌")
+    if not predaje:
+        st.info(poruka("skupno.nema_datoteka", nastavci=SKUPNO[vrsta][3]), icon="ℹ️")
+        return
+    statusi = Counter(p.izvjestaj.status for p in predaje)
+    st.success(
+        poruka(
+            "skupno.gotovo",
+            broj=len(predaje),
+            proslo=statusi[StatusIshoda.PROSLO],
+            ne_prolazi=statusi[StatusIshoda.NE_PROLAZI],
+            neprovjerljivo=statusi[StatusIshoda.NEPROVJERLJIVO],
+        ),
+        icon="✅",
+    )
+    if studenti:
+        nepovezane = sum(p.student is None for p in predaje)
+        if nepovezane:
+            st.warning(poruka("skupno.nepovezane", broj=nepovezane), icon="⚠️")
+        predali = {p.student.jmbag for p in predaje if p.student is not None}
+        nisu = sum(jmbag not in predali for _, _, jmbag in studenti)
+        if nisu:
+            st.caption(poruka("skupno.nisu_predali", broj=nisu))
+    st.dataframe(
+        [
+            {
+                poruka("skupno.stupac_datoteka"): _relativno(p.putanja, mapa),
+                poruka("skupno.stupac_student"): (
+                    f"{p.student.ime} {p.student.prezime}" if p.student else ""
+                ),
+                poruka("skupno.stupac_jmbag"): p.student.jmbag if p.student else "",
+                poruka("skupno.stupac_status"): poruka(f"status.{p.izvjestaj.status.value}"),
+                poruka("skupno.stupac_napomena"): _napomena(vrsta, p.izvjestaj),
+            }
+            for p in predaje
+        ],
+        hide_index=True,
+    )
+    sumnjivo = []
+    if vrsta == "excel":
+        for koef, a, b in skupno_excel.slicni_parovi(predaje):
+            sumnjivo.append(poruka(
+                "skupno.slicne_formule", postotak=f"{koef:.0%}",
+                a=_relativno(a.putanja, mapa), b=_relativno(b.putanja, mapa),
+            ))
+        for jmbag, iste in skupno_excel.isti_jmbag_u_vise_datoteka(predaje).items():
+            sumnjivo.append(poruka(
+                "skupno.isti_jmbag", jmbag=jmbag,
+                datoteke=", ".join(_relativno(p.putanja, mapa) for p in iste),
+            ))
+    else:
+        for broj, a, b in skupno_powerpoint.iste_fotografije_parovi(predaje):
+            sumnjivo.append(poruka(
+                "skupno.iste_fotografije", broj=broj,
+                a=_relativno(a.putanja, mapa), b=_relativno(b.putanja, mapa),
+            ))
+    if sumnjivo:
+        st.markdown(f"**{poruka('skupno.sumnjivo_naslov')}**")
+        st.markdown("\n".join(f"- {bez_markdowna(s)}" for s in sumnjivo))
+    st.download_button(
+        poruka("skupno.preuzmi"),
+        data=izvjestaj,
+        file_name=f"rezultati_{odabrani.vjezba.id}.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        key="preuzmi_skupno",
+    )
+
+
+def prikazi_skupno(vrsta: str, podaci: Path) -> None:
+    odabrani = odabir_profila_skupno(vrsta)
+    st.subheader(poruka("skupno.naslov"))
+    st.caption(poruka("skupno.opis"))
+    studenti = popis_skupno()
+    mapa = mapa_predaja(podaci)
+    if st.button(
+        poruka("skupno.pokreni"), key="pokreni_skupno", type="primary", disabled=mapa is None
+    ) and mapa is not None:
+        _pokreni_skupno(vrsta, odabrani, studenti, mapa, podaci)
+    spremljeno = st.session_state.get(KLJUC_SKUPNO)
+    if spremljeno is not None and spremljeno[0] == (vrsta, odabrani, studenti, mapa):
+        prikazi_rezultat_skupno(vrsta, odabrani, studenti, mapa, *spremljeno[1:])
+
+
 st.set_page_config(page_title=poruka("nastavnik.naslov"), page_icon="📋")
 
 st.title(poruka("nastavnik.naslov"))
 
 mapa = podatkovna_mapa()
+vrsta_vjezbe = st.radio(
+    poruka("skupno.vrsta"),
+    VRSTE,
+    format_func=lambda v: poruka(f"skupno.vrsta.{v}"),
+    horizontal=True,
+    key="vrsta_vjezbe",
+)
+if vrsta_vjezbe != "word":
+    prikazi_skupno(vrsta_vjezbe, mapa)
+    st.stop()
 vjezba = odabir_vjezbe()
 mapa_vjezbe = mapa / vjezba.vjezba.id
 zamrznuti = zamrznuti_popis(putanja_popisa(mapa_vjezbe))

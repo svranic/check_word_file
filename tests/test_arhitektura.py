@@ -20,6 +20,8 @@ CISTI_PAKETI = {
     JEZGRA: {"provjera.excel"},
     KORIJEN / "provjera" / "excel" / "jezgra": {"provjera.word", "provjera.excel.adapteri"},
     KORIJEN / "provjera" / "zajednicko": {"provjera.word", "provjera.excel"},
+    KORIJEN / "provjera" / "powerpoint" / "jezgra": {
+        "provjera.word", "provjera.excel", "provjera.powerpoint.adapteri", "pptx", "lxml"},
 }
 
 ZABRANJENI_UVOZI_JEZGRE = {
@@ -33,7 +35,7 @@ ZABRANJENI_UVOZI_JEZGRE = {
 }
 ZABRANJENI_POZIVI_SATA = {"now", "utcnow", "today"}
 ZABRANJENI_MODULI_STUDENTA = ("provjera.word.adapteri", "openpyxl", "fpdf")
-OSOBNI_NASTAVCI = (".xlsx", ".xls", ".xlsm", ".csv", ".docx", ".doc", ".pdf")
+OSOBNI_NASTAVCI = (".xlsx", ".xls", ".xlsm", ".csv", ".docx", ".doc", ".pdf", ".pptx", ".ppt", ".potx")
 
 
 # --- AD-1: jezgra ne uvozi zabranjeno i ne čita sat -------------------------
@@ -163,11 +165,18 @@ def test_graf_uvoza_hvata_zabranjen_modul(tmp_path):
     assert "openpyxl" in ucitani_zabranjeni_moduli(skripta)
 
 
+# Adapteri koji .docx samo pišu (predlošci), a predaje ne čitaju.
+PISACI_DOCX = {
+    KORIJEN / "provjera" / "word" / "adapteri" / "predlozak_izvjesca.py",
+    KORIJEN / "provjera" / "word" / "adapteri" / "vjezba_4.py",
+}
+
+
 def test_python_docx_i_lxml_samo_u_modelu():
-    # AD-3: pristup python-docx/lxml izoliran je u jezgra/model/.
+    # AD-3: čitanje kroz python-docx/lxml izolirano je u jezgra/model/ (pisanje predložaka iznimka).
     prekrsaji = []
     for datoteka in sorted((KORIJEN / "provjera").rglob("*.py")) + sorted(APPS.glob("*.py")):
-        if (JEZGRA / "model") in datoteka.parents:
+        if (JEZGRA / "model") in datoteka.parents or datoteka in PISACI_DOCX:
             continue
         for cvor in ast.walk(ast.parse(datoteka.read_text(encoding="utf-8"))):
             if isinstance(cvor, ast.Import):

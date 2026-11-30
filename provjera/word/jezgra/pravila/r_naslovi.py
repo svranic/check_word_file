@@ -26,6 +26,7 @@ from provjera.word.jezgra.nalaz import (
     Vrijednost,
 )
 from provjera.word.jezgra.pravila.osnova import PostavkeBaza, registriraj
+from provjera.word.jezgra.pravila.r_tekst import TOLERANCIJA_UVLAKE
 from provjera.word.jezgra.pravila.runovi import nalazi_runova
 from provjera.word.jezgra.tipovi import Duljina, VelicinaFonta
 
@@ -53,6 +54,9 @@ class Postavke(PostavkeBaza):
     razmak_ispred: Duljina | None = None
     razmak_iza: Duljina | None = None
     oznaka: str | None = None
+    # Neobavezno: položaj početka naslova (broja) od lijeve margine, tj. lijeva uvlaka
+    # umanjena za viseću uvlaku. Naslov sažetka se ne provjerava (smije biti uvučen kao sažetak).
+    uvlaka_lijevo: Duljina | None = None
 
     @field_validator("poravnanje")
     @classmethod
@@ -119,8 +123,21 @@ def _numeracija(o: Odlomak, p: Postavke, redni: int) -> list[Nalaz]:
     return nalazi
 
 
+def _uvlaka(o: Odlomak, p: Postavke) -> list[Nalaz]:
+    """Početak prvog retka (s brojem) = lijeva uvlaka + uvlaka prvog retka (viseća je negativna)."""
+    if p.uvlaka_lijevo is None:
+        return []
+    pocetak = o.uvlaka_lijevo.vrijednost + o.uvlaka_prvi_red.vrijednost
+    if unutar_tolerancije(pocetak, p.uvlaka_lijevo, TOLERANCIJA_UVLAKE):
+        return []
+    # Izvor je ono što pomiče naslov: lijeva uvlaka, osim kad je ona nula.
+    izvor = o.uvlaka_lijevo if o.uvlaka_lijevo.vrijednost else o.uvlaka_prvi_red
+    return [_nalaz(o, p.stil, "uvlaka", Vrijednost(p.uvlaka_lijevo, Jedinica.TWIPS),
+                   Vrijednost(pocetak, Jedinica.TWIPS), izvor)]
+
+
 def _oblik(o: Odlomak, p: Postavke) -> list[Nalaz]:
-    nalazi = []
+    nalazi = _uvlaka(o, p)
     if o.poravnanje.vrijednost is not p.poravnanje:
         nalazi.append(_nalaz(o, p.stil, "poravnanje", Vrijednost(p.poravnanje.value, Jedinica.PORAVNANJE),
                              Vrijednost(o.poravnanje.vrijednost.value, Jedinica.PORAVNANJE), o.poravnanje))
@@ -167,6 +184,7 @@ def _naslov(o: Odlomak, p: Postavke, redni: int) -> list[Nalaz]:
         "R-NASLOVI.poravnanje",
         "R-NASLOVI.razmak_ispred",
         "R-NASLOVI.razmak_iza",
+        "R-NASLOVI.uvlaka",
     ),
 )
 def provjeri(model: DocModel, kontekst: KontekstProvjere, postavke: Postavke, profil: "Profil") -> list[Nalaz]:

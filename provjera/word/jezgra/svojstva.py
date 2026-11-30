@@ -77,6 +77,9 @@ _SVOJSTVA: dict[str, tuple[tuple[str, Jedinica], ...]] = {
         ("razmak_ispred", Jedinica.TOCKE),
         ("razmak_iza", Jedinica.TOCKE),
         ("prored", Jedinica.RETCI),
+        ("uvlaka_lijevo", Jedinica.TWIPS),
+        ("uvlaka_desno", Jedinica.TWIPS),
+        ("uvlaka_prvi_red", Jedinica.TWIPS),
     ),
     "R-NASLOVI": (
         ("stil", Jedinica.TEKST),
@@ -87,6 +90,7 @@ _SVOJSTVA: dict[str, tuple[tuple[str, Jedinica], ...]] = {
         ("razmak_ispred", Jedinica.TOCKE),
         ("razmak_iza", Jedinica.TOCKE),
         ("oznaka", Jedinica.TEKST),
+        ("uvlaka_lijevo", Jedinica.TWIPS),
     ),
     "R-SAZETAK": (
         ("font", Jedinica.TEKST),
@@ -104,8 +108,12 @@ _SVOJSTVA: dict[str, tuple[tuple[str, Jedinica], ...]] = {
         ("velicina", Jedinica.POLUTOCKE),
     ),
     "R-STILOVI": (),
+    "R-NASLOVNICA": (),
+    "R-PRAZNI": (),
     "R-PROMJENE": (),
     "R-OKVIRI": (),
+    "R-SLIKE": (),
+    "R-TABLICE": (),
 }
 
 # Pravila s opisom koji se navodi i kad nema ciljnih vrijednosti.
@@ -116,6 +124,10 @@ _OPIS = {
     "R-OKVIRI": "pdf.opis.R-OKVIRI",
     "R-BROJ-STRANICE": "pdf.opis.R-BROJ-STRANICE",
     "R-STILOVI": "pdf.opis.R-STILOVI",
+    "R-NASLOVNICA": "pdf.opis.R-NASLOVNICA",
+    "R-PRAZNI": "pdf.opis.R-PRAZNI",
+    "R-SLIKE": "pdf.opis.R-SLIKE",
+    "R-TABLICE": "pdf.opis.R-TABLICE",
 }
 
 
@@ -167,7 +179,8 @@ def zajednicki_zahtjevi(profil: Profil) -> tuple[str, ...]:
             zahtjevi += _zahtjevi_margina(profil)
             continue
         dijelovi = (
-            [poruka(_OPIS[pravilo_id], obrazac=profil.naziv_datoteke.obrazac)]
+            [poruka(_OPIS[pravilo_id], obrazac=profil.naziv_datoteke.obrazac,
+                    naslov=next(iter(getattr(postavke, "naslov", ())), ""))]
             if pravilo_id in _OPIS
             else []
         )

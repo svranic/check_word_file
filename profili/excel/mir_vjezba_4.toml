@@ -1,0 +1,27 @@
+# Profil Excel vježbe 4 kolegija Metode izmjere i računanja u geodeziji i geomatici (MIR):
+# obostrano priključen i orijentiran poligonski vlak (3 nove točke). Dopušteno odstupanje
+# fβ i fd se ne provjerava (kao u V1). Bez osobnih podataka.
+
+[vjezba]
+id = "mir_vjezba_4"
+naziv = "MIR – Vježba 4 – Poligonski vlak"
+# Nacrt: ne nudi se u studentskoj aplikaciji dok se ne objavi (true).
+objavljeno = false
+
+[naziv_datoteke]
+sufiks = "_GiG_MIR_Vjezba_4"
+nastavak = ".xlsx"
+
+[zadaci]
+vrste = ["poligon"]
+raspodjela = "svi"
+# Očitanja na cijelu sekundu (Topcon, 1″).
+korak_mjerenja = 1
+sjeme = 20270420
+osobni_podaci = true
+osnovne_funkcije = [
+    "SIN", "COS", "TAN", "COT", "ASIN", "ACOS", "ATAN", "ATAN2", "ACOT", "RADIANS", "DEGREES", "PI",
+    "SQRT", "POWER", "ABS", "SIGN", "INT", "TRUNC", "ROUND", "ROUNDUP", "ROUNDDOWN", "MOD", "QUOTIENT",
+    "SUM", "MIN", "MAX", "IF", "AND", "OR", "NOT", "AVERAGE",
+]
+lozinka = ""

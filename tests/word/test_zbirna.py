@@ -85,7 +85,8 @@ def test_rezultati_po_aktivnom_studentu():
     assert list(rezultati.stupci[:6]) == [
         "Rbr.", "Ime", "Prezime", "JMBAG", "Naziv datoteke", "Ukupni status",
     ]
-    assert list(rezultati.stupci[6:-1]) == list(REGISTAR)
+    assert list(rezultati.stupci[6:-1]) == [
+        p for p, pravilo in REGISTAR.items() if (PROFIL.pravila.get(p) or pravilo.postavke()).ukljuceno]
     assert rezultati.stupci[-1] == "Broj nalaza koji ne prolaze"
     retci = _po_rbr(rezultati)
     assert sorted(retci) == [1, 2, 3, 5, 6]  # neaktivni (4) nije u tablici

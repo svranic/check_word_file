@@ -1,0 +1,27 @@
+# Profil Excel vježbe 3 kolegija Metode izmjere i računanja u geodeziji i geomatici (MIR):
+# obrada girusnih mjerenja (trigonometrijski obrazac br. 1) i zenitnih kutova (br. 1v).
+# Bez osobnih podataka.
+
+[vjezba]
+id = "mir_vjezba_3"
+naziv = "MIR – Vježba 3 – Obrada girusa"
+# Nacrt: ne nudi se u studentskoj aplikaciji dok se ne objavi (true).
+objavljeno = false
+
+[naziv_datoteke]
+sufiks = "_GiG_MIR_Vjezba_3"
+nastavak = ".xlsx"
+
+[zadaci]
+vrste = ["girus", "zenit"]
+raspodjela = "svi"
+# Očitanja na cijelu sekundu (Topcon, 1″).
+korak_mjerenja = 1
+sjeme = 20270405
+osobni_podaci = true
+osnovne_funkcije = [
+    "SIN", "COS", "TAN", "COT", "ASIN", "ACOS", "ATAN", "ATAN2", "ACOT", "RADIANS", "DEGREES", "PI",
+    "SQRT", "POWER", "ABS", "SIGN", "INT", "TRUNC", "ROUND", "ROUNDUP", "ROUNDDOWN", "MOD", "QUOTIENT",
+    "SUM", "MIN", "MAX", "IF", "AND", "OR", "NOT", "AVERAGE",
+]
+lozinka = ""

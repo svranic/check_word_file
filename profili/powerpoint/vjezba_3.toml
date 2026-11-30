@@ -1,0 +1,33 @@
+# Profil PowerPoint vježbe (prezentacija o sebi, oko 2 minute). Bez osobnih podataka.
+
+[vjezba]
+id = "vjezba_3"
+naziv = "Vježba 3 – Prezentacija o sebi"
+objavljeno = true
+
+[naziv_datoteke]
+sufiks = "_GiG_OG_Vjezba_3"
+nastavak = ".pptx"
+
+[pravila]
+# Omjeri zadanog predloška koje predaja smije imati; ako studentima daješ samo jednu
+# inačicu predloška, ostavi samo nju (npr. ["16:9"]).
+omjeri = ["16:9", "4:3"]
+# Naslovni + 2–4 sadržajna + završni slajd (oko 30 s po slajdu).
+najmanje_slajdova = 4
+najvise_slajdova = 6
+# Po slajdu (bez naslova): natuknice i riječi.
+najvise_natuknica = 6
+najvise_rijeci = 40
+# Najmanja veličina teksta na slajdu (podnožje i broj slajda se ne broje).
+najmanji_font_pt = 18
+najmanje_fotografija = 2
+# Rasterska slika s kraćom stranicom manjom od ovoga je ikona, ne fotografija.
+najmanja_fotografija_px = 200
+# Fotografija je izobličena ako se omjer okvira i slike razlikuje više od 3 %.
+tolerancija_izoblicenja = 0.03
+najmanje_animacija = 1
+najvise_animacija_po_slajdu = 5
+# Uvježbano trajanje (Projekcija → Uvježbaj vremenski raspored): "ne", "upozorenje" ili "obavezno".
+trajanje = "ne"
+trajanje_s = [90, 150]

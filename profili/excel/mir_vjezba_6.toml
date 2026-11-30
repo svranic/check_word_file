@@ -1,0 +1,27 @@
+# Profil Excel vježbe 6 kolegija Metode izmjere i računanja u geodeziji i geomatici (MIR):
+# tahimetrija (orijentacija, 6 detaljnih točaka) i popis koordinata u stupcima TS DGU.
+# Skica izmjere (DXF, blokovi DGU) radi se u CAD-u i ne provjerava se automatski.
+
+[vjezba]
+id = "mir_vjezba_6"
+naziv = "MIR – Vježba 6 – Tahimetrija i popis koordinata"
+# Nacrt: ne nudi se u studentskoj aplikaciji dok se ne objavi (true).
+objavljeno = false
+
+[naziv_datoteke]
+sufiks = "_GiG_MIR_Vjezba_6"
+nastavak = ".xlsx"
+
+[zadaci]
+vrste = ["tahimetrija"]
+raspodjela = "svi"
+# Očitanja na cijelu sekundu (Topcon, 1″).
+korak_mjerenja = 1
+sjeme = 20270520
+osobni_podaci = true
+osnovne_funkcije = [
+    "SIN", "COS", "TAN", "COT", "ASIN", "ACOS", "ATAN", "ATAN2", "ACOT", "RADIANS", "DEGREES", "PI",
+    "SQRT", "POWER", "ABS", "SIGN", "INT", "TRUNC", "ROUND", "ROUNDUP", "ROUNDDOWN", "MOD", "QUOTIENT",
+    "SUM", "MIN", "MAX", "IF", "AND", "OR", "NOT", "AVERAGE",
+]
+lozinka = ""

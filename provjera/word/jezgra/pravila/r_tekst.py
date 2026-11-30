@@ -1,5 +1,7 @@
 """R-TEKST: osnovni tekst u stilu Normal, Calibri 12 pt, obostrano, razmak 6/6 pt, jednostruko.
 
+Uvlake (lijevo, desno, prvi red) provjeravaju se samo kad ih profil zadaje.
+
 Pravilo vraća nesažete nalaze po odlomku; pokretač ih sažima (``pojave``). Podebljanje i
 kurziv se ne provjeravaju.
 """
@@ -29,6 +31,9 @@ if TYPE_CHECKING:
 
 ID = "R-TEKST"
 _TOLERANCIJA = 0
+# Word 0,5 cm zapisuje kao 283 ili 284 twipsa; 17 twipsa ≈ 0,03 cm.
+TOLERANCIJA_UVLAKE = 17
+_UVLAKE = ("uvlaka_lijevo", "uvlaka_desno", "uvlaka_prvi_red")
 
 
 class Postavke(PostavkeBaza):
@@ -46,6 +51,10 @@ class Postavke(PostavkeBaza):
     razmak_ispred: Duljina | None = None
     razmak_iza: Duljina | None = None
     prored: Retci | None = None
+    # Neobavezne: uvlaka koja nije zadana se ne provjerava; prvi red je negativan za viseću.
+    uvlaka_lijevo: Duljina | None = None
+    uvlaka_desno: Duljina | None = None
+    uvlaka_prvi_red: Duljina | None = None
 
     @field_validator("poravnanje")
     @classmethod
@@ -94,6 +103,11 @@ def _odlomak(o: Odlomak, p: Postavke) -> list[Nalaz]:
         if not unutar_tolerancije(efektivno.vrijednost, ocekivano, _TOLERANCIJA):
             nalazi.append(_nalaz(o, p.stil, kljuc, Vrijednost(ocekivano, Jedinica.TOCKE),
                                  Vrijednost(efektivno.vrijednost, Jedinica.TOCKE), efektivno))
+    for kljuc in _UVLAKE:
+        efektivno, ocekivano = getattr(o, kljuc), getattr(p, kljuc)
+        if ocekivano is not None and not unutar_tolerancije(efektivno.vrijednost, ocekivano, TOLERANCIJA_UVLAKE):
+            nalazi.append(_nalaz(o, p.stil, kljuc, Vrijednost(ocekivano, Jedinica.TWIPS),
+                                 Vrijednost(efektivno.vrijednost, Jedinica.TWIPS), efektivno))
     prored = o.prored.vrijednost
     if prored.pravilo is not PraviloProreda.AUTO:
         # Točan ili najmanji prored zapisan je u twipsima, ne u retcima.
@@ -121,6 +135,9 @@ def _odlomak(o: Odlomak, p: Postavke) -> list[Nalaz]:
         "R-TEKST.razmak_ispred",
         "R-TEKST.razmak_iza",
         "R-TEKST.prored",
+        "R-TEKST.uvlaka_lijevo",
+        "R-TEKST.uvlaka_desno",
+        "R-TEKST.uvlaka_prvi_red",
     ),
 )
 def provjeri(model: DocModel, kontekst: KontekstProvjere, postavke: Postavke, profil: "Profil") -> list[Nalaz]:

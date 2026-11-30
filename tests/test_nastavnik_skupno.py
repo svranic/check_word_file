@@ -1,0 +1,45 @@
+"""Nastavnička aplikacija: skupna provjera Excel i PowerPoint vježbi."""
+
+import shutil
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+KORIJEN = Path(__file__).resolve().parents[1]
+APP = str(KORIJEN / "apps" / "nastavnik.py")
+FIKSTURE_PPTX = KORIJEN / "tests" / "powerpoint" / "fiksture"
+
+
+def _pokreni(tmp_path: Path, vrsta: str, predaje: Path) -> AppTest:
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.text_input(key="podatkovna_mapa").set_value(str(tmp_path / "podaci")).run()
+    at.radio(key="vrsta_vjezbe").set_value(vrsta).run()
+    at.text_input(key="mapa_predaja").set_value(str(predaje)).run()
+    return at.button(key="pokreni_skupno").click().run()
+
+
+def test_powerpoint_skupna_provjera_sprema_izvjestaj(tmp_path):
+    predaje = tmp_path / "predaje"
+    (predaje / "pod").mkdir(parents=True)
+    shutil.copy(FIKSTURE_PPTX / "ispravna.pptx", predaje / "a.pptx")
+    shutil.copy(FIKSTURE_PPTX / "greske.pptx", predaje / "pod" / "b.pptx")
+    at = _pokreni(tmp_path, "powerpoint", predaje)
+    assert not at.exception
+    assert "Provjereno datoteka: 2" in at.success[0].value
+    assert list(at.dataframe[0].value["Datoteka"]) == ["a.pptx", "pod/b.pptx"]
+    assert list((tmp_path / "podaci" / "vjezba_3").glob("rezultati_vjezba_3*.xlsx"))
+
+
+@pytest.mark.parametrize("vrsta", ["excel", "powerpoint"])
+def test_prazna_mapa_predaja(tmp_path, vrsta):
+    predaje = tmp_path / "predaje"
+    predaje.mkdir()
+    at = _pokreni(tmp_path, vrsta, predaje)
+    assert not at.exception
+    assert "nema datoteka" in at.info[0].value
+
+
+def test_word_ostaje_zadana_vrsta():
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert at.radio(key="vrsta_vjezbe").value == "word"

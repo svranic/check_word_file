@@ -216,9 +216,20 @@ def uputa_zapisa_kuta(r: Rezultat) -> str:
     return uputa + " (U engleskim postavkama Excela umjesto ; piši ,)"
 
 
+_PORUKA_RASPONA = "smjerni kut treba svesti na raspon 0°–360° (npr. MOD(kut;360))"
+
+
+def izvan_raspona(r: Rezultat, x: float) -> bool:
+    """Smjer zapisan izvan 0°–360° (npr. −15° umjesto 345°)."""
+    return r.smjer and not (-1e-9 <= x < 360 - 1e-9)
+
+
 def _odstupa(r: Rezultat, pronadeno: float, ocekivano: float) -> bool:
     razlika = abs(pronadeno - ocekivano)
     if r.vrsta is Vrsta.KUT:
+        if r.smjer:
+            razlika %= 360
+            razlika = min(razlika, 360 - razlika)
         razlika *= 3600
     return razlika > r.tolerancija + 1e-9
 
@@ -393,6 +404,9 @@ def _provjeri_rezultat(
     elif pronadeno is None:
         st_vrijednosti = Status.NE_PROLAZI
         poruke.append("Rezultat nije broj.")
+    elif izvan_raspona(r, pronadeno):
+        st_vrijednosti = Status.NE_PROLAZI
+        poruke.append(f"Vrijednost {_vrijednost_hr(r, pronadeno)}: {_PORUKA_RASPONA}.")
     elif _odstupa(r, pronadeno, referentno):
         st_vrijednosti = Status.NE_PROLAZI
         poruke.append(
@@ -430,6 +444,11 @@ def _provjeri_rezultat(
             except Nepodrzano as e:
                 st_opcenito = Status.NEPROVJERLJIVO
                 poruke.append(f"Formulu nije moguće izračunati izvan Excela: {e}.")
+                break
+            if dobiveno is not None and izvan_raspona(r, dobiveno):
+                st_opcenito = Status.NE_PROLAZI
+                poruke.append(f"S drugim ulaznim podacima kut je {_vrijednost_hr(r, dobiveno)}: "
+                              f"{_PORUKA_RASPONA}.")
                 break
             if dobiveno is None or _odstupa(r, dobiveno, ocekivano[r.kljuc]):
                 st_opcenito = Status.NE_PROLAZI

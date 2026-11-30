@@ -1,0 +1,30 @@
+# Profil Excel vježbe 1 kolegija Metode izmjere i računanja u geodeziji i geomatici (MIR).
+# Isti trigonometrijski obrasci kao Vježba 2 iz Osnova geoinformatike, ali svaki student
+# rješava sva tri, s novim osobnim podacima. Bez osobnih podataka.
+
+[vjezba]
+id = "mir_vjezba_1"
+naziv = "MIR – Vježba 1 – Računanje kutova u trokutu"
+# Nacrt: ne nudi se u studentskoj aplikaciji dok se ne objavi (true).
+objavljeno = false
+
+[naziv_datoteke]
+sufiks = "_GiG_MIR_Vjezba_1"
+nastavak = ".xlsx"
+
+[zadaci]
+vrste = ["sinus", "kosinus", "tangens"]
+# Svaki student rješava sva tri obrasca (u OG je rješavao jedan).
+raspodjela = "svi"
+# Mjereni kutovi na 10″: fβ najčešće nije djeljiv s 3 pa se popravci raspoređuju u cijelim
+# sekundama. Dopušteno odstupanje fβ se (zasad) ne provjerava.
+korak_mjerenja = 10
+# Drugo sjeme nego u OG: novi podaci za iste studente.
+sjeme = 20270301
+osobni_podaci = true
+osnovne_funkcije = [
+    "SIN", "COS", "TAN", "COT", "ASIN", "ACOS", "ATAN", "ATAN2", "ACOT", "RADIANS", "DEGREES", "PI",
+    "SQRT", "POWER", "ABS", "SIGN", "INT", "TRUNC", "ROUND", "ROUNDUP", "ROUNDDOWN", "MOD", "QUOTIENT",
+    "SUM", "MIN", "MAX", "IF", "AND", "OR", "NOT",
+]
+lozinka = ""

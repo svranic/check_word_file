@@ -103,7 +103,8 @@ def test_prikazuje_podatkovnu_mapu_i_odabir_vjezbe(aplikacija):
     assert not at.exception
     assert at.title[0].value == poruka("nastavnik.naslov")
     assert at.text_input(key="podatkovna_mapa").value == str(Path.home() / "ProvjeraWord")
-    assert at.selectbox(key="vjezba").options == ["Vježba 1"]
+    assert at.selectbox(key="vjezba").options == [
+        "Vježba 1", "Vježba 4 – IrfanView (tehničko izvješće)"]
     assert at.file_uploader
     # Jedino upozorenje: vježba nije spremna (nema zamrznutog popisa, samoprovjera nije pokrenuta).
     assert [w.value for w in at.warning] == [poruka("spremnost.nije_spremno", broj=2)]

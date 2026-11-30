@@ -7,6 +7,9 @@ samples/
 *.docx
 *.doc
 *.pdf
+*.pptx
+*.ppt
+*.potx
 # Sintetski testni podaci smiju biti u tests/
 !tests/**/*.xlsx
 !tests/**/*.xls
@@ -15,6 +18,9 @@ samples/
 !tests/**/*.docx
 !tests/**/*.doc
 !tests/**/*.pdf
+!tests/**/*.pptx
+!tests/**/*.ppt
+!tests/**/*.potx
 
 # BMAD alati i njihovi izlazi (planski dokumenti, specovi, sprint status)
 _bmad/

@@ -18,7 +18,9 @@ from docx.oxml.ns import qn
 from docx.oxml.parser import parse_xml
 
 from provjera.word.jezgra.model.numeracija import Brojaci, Numeracija
+from provjera.word.jezgra.nalaz import Izvor, VrstaIzvora
 from provjera.word.jezgra.model.promjene import izbrisana_oznaka, okviri_odlomka, pracene_promjene
+from provjera.word.jezgra.model.slike import Slika, Tablica, slike_odlomka, tablice
 from provjera.word.jezgra.model.podnozja import (
     Podnozje,
     PodnozjaSekcije,
@@ -62,7 +64,9 @@ __all__ = [
     "Prored",
     "Run",
     "Sekcija",
+    "Slika",
     "Stil",
+    "Tablica",
     "TipPocetka",
     "VrstaPodnozja",
     "procitaj",
@@ -138,6 +142,12 @@ class Odlomak:
     # Vrijednost None znači da odlomak nije numeriran; izvor je izvor numId.
     numeracija: Efektivno[Numeracija | None]
     runovi: tuple[Run, ...] = ()
+    # Odlomak nosi prijelom stranice ili stupca (w:br) ili kraj sekcije (w:sectPr).
+    prijelom: bool = False
+    # Odlomak je unutar Wordova sadržaja (Table of Contents).
+    u_sadrzaju: bool = False
+    # Naredbe Wordovih polja u odlomku (npr. „SEQ Slika \* ARABIC“, „PAGE“), redom.
+    polja: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -167,6 +177,9 @@ class DocModel:
     pracene_promjene: int = 0
     # Odlomci tekstnih okvira i oblika u sekcijama tijela (naslovnica se ne provjerava).
     okviri: tuple[OdlomakOkvira, ...] = ()
+    # Umetnute slike i tablice tijela (redom dokumenta), za tehničko izvješće (Vježba 4).
+    slike: tuple[Slika, ...] = ()
+    tablice: tuple[Tablica, ...] = ()
 
 
 def _twips(duljina: int | None) -> int | None:
@@ -302,6 +315,30 @@ class _Sirovi:
     ima_sliku: bool
     svojstva: dict
     runovi: tuple[Run, ...]
+    prijelom: bool = False
+    polja: tuple[str, ...] = ()
+
+
+# Prijelom stranice ili stupca; običan prijelom retka (Shift+Enter) nije prijelom.
+_PRIJELOMI = {"page", "column"}
+_UVLAKE = ("uvlaka_lijevo", "uvlaka_desno", "uvlaka_prvi_red")
+_IZ_NUMERACIJE = Izvor(VrstaIzvora.NUMERACIJA)
+
+
+def _uvlake_numeracije(s: _Sirovi, brojaci: Brojaci) -> dict:
+    """Svojstva odlomka s uvlakama razine numeracije.
+
+    Redoslijed Worda: zadano → numeracija → stil odlomka (s ``basedOn``) → izravno, pa
+    uvlaka razine vrijedi samo kad je ne zapisuje ni stil ni odlomak.
+    """
+    uvlake = brojaci.uvlake(s.svojstva["num_id"].vrijednost, s.svojstva["ilvl"].vrijednost, s.stil_id)
+    if not uvlake:
+        return s.svojstva
+    svojstva = dict(s.svojstva)
+    for kljuc in _UVLAKE:
+        if kljuc in uvlake and svojstva[kljuc].izvor.vrsta is VrstaIzvora.ZADANO:
+            svojstva[kljuc] = Efektivno(uvlake[kljuc], _IZ_NUMERACIJE)
+    return svojstva
 
 
 def _u_poveznici(r, p) -> bool:
@@ -324,8 +361,13 @@ def _odlomak(p, sekcija: int, u_tablici: bool, u_sadrzaju: bool, stilovi: Stilov
     ppr = p.find(qn("w:pPr"))
     stil_id = stilovi.id_stila_odlomka(_val(ppr, qn("w:pStyle")))
     runovi, slika = [], False
+    prijelom = ppr is not None and ppr.find(qn("w:sectPr")) is not None
     # Složena polja (fldChar begin → instrText → separate → end): [naredba, prikaz_u_tijeku].
     polja: list[list] = []
+    zavrsena: list[str] = [
+        f.get(qn("w:instr"), "").strip() for f in p.iter(qn("w:fldSimple"))
+        if not any(a.tag in _PRESKOCI_U_ODLOMKU for a in f.iterancestors())
+    ]
     for r in _runovi(p):
         for znak in r.iterchildren(qn("w:fldChar"), qn("w:instrText")):
             if znak.tag == qn("w:instrText"):
@@ -338,9 +380,12 @@ def _odlomak(p, sekcija: int, u_tablici: bool, u_sadrzaju: bool, stilovi: Stilov
             elif vrsta == "separate" and polja:
                 polja[-1][1] = True
             elif vrsta == "end" and polja:
-                polja.pop()
+                zavrsena.append(polja.pop()[0].strip())
         tekst, ima_sliku = _tekst_runa(r)
         slika = slika or ima_sliku
+        prijelom = prijelom or any(
+            br.get(qn("w:type")) in _PRIJELOMI for br in r.iterchildren(qn("w:br"))
+        )
         if not tekst:
             continue
         rpr = r.find(qn("w:rPr"))
@@ -357,6 +402,8 @@ def _odlomak(p, sekcija: int, u_tablici: bool, u_sadrzaju: bool, stilovi: Stilov
         ima_sliku=slika,
         svojstva=stilovi.ppr_odlomka(stil_id, ppr),
         runovi=tuple(runovi),
+        prijelom=prijelom,
+        polja=tuple(zavrsena),
     )
 
 
@@ -429,15 +476,20 @@ def _okviri(p, sekcija: int, stilovi: Stilovi, nazivi: NaziviUloga) -> Iterator[
 
 def _odlomci(
     dokument, uloge_sek: tuple[Uloga, ...], nazivi: NaziviUloga, stilovi: Stilovi
-) -> tuple[tuple[Odlomak, ...], tuple[OdlomakOkvira, ...]]:
+) -> tuple[tuple[Odlomak, ...], tuple[OdlomakOkvira, ...], tuple[Slika, ...], tuple[Tablica, ...]]:
     tijelo = dokument.element.body
     zadnja = max(len(uloge_sek), 1)
-    sirovi, okviri, sekcija = [], [], 1
+    sirovi, okviri, slike, sekcija = [], [], [], 1
+    # w:p postojećeg odlomka → (indeks, tekst), za tekst ćelija tablica.
+    postojeci: dict = {}
     for p, u_tablici, u_sadrzaju in _odlomci_spremnika(tijelo, False, False):
         trenutna = min(sekcija, zadnja)
         s = _odlomak(p, trenutna, u_tablici, u_sadrzaju, stilovi)
         if not _ne_postoji(p, s):
             sirovi.append(s)
+            postojeci[p] = (len(sirovi), s.tekst)
+            if s.ima_sliku:
+                slike += slike_odlomka(p, len(sirovi), trenutna, u_tablici, dokument.part)
         # Okviri na naslovnici se ne provjeravaju.
         if (uloge_sek[trenutna - 1] if uloge_sek else Uloga.TIJELO) is Uloga.TIJELO:
             okviri += _okviri(p, trenutna, stilovi, nazivi)
@@ -446,7 +498,9 @@ def _odlomci(
             sekcija += 1
     # Uloga koristi isti razrješavač numeracije kao pravila: viseći numId ili
     # razina bez broja (numFmt="none") nije popis.
-    numeracije = _numeracije(sirovi, _brojaci(dokument))
+    brojaci = _brojaci(dokument)
+    numeracije = _numeracije(sirovi, brojaci)
+    uvlake = [_uvlake_numeracije(s, brojaci) for s in sirovi]
     znacajke = [
         ZnacajkeOdlomka(
             uloga_sekcije=uloge_sek[s.sekcija - 1] if uloge_sek else Uloga.TIJELO,
@@ -473,15 +527,21 @@ def _odlomci(
             razmak_ispred=s.svojstva["razmak_ispred"],
             razmak_iza=s.svojstva["razmak_iza"],
             prored=s.svojstva["prored"],
-            uvlaka_lijevo=s.svojstva["uvlaka_lijevo"],
-            uvlaka_desno=s.svojstva["uvlaka_desno"],
-            uvlaka_prvi_red=s.svojstva["uvlaka_prvi_red"],
+            uvlaka_lijevo=u["uvlaka_lijevo"],
+            uvlaka_desno=u["uvlaka_desno"],
+            uvlaka_prvi_red=u["uvlaka_prvi_red"],
             numeracija=numeracija,
             runovi=s.runovi,
+            prijelom=s.prijelom,
+            u_sadrzaju=s.u_sadrzaju,
+            polja=s.polja,
         )
-        for i, (s, uloga, numeracija) in enumerate(zip(sirovi, uloge, numeracije))
+        for i, (s, uloga, numeracija, u) in enumerate(zip(sirovi, uloge, numeracije, uvlake))
     )
-    return odlomci, tuple(okviri)
+    sekcije_odlomaka = {o.indeks: o.sekcija for o in odlomci}
+    dio_stilova = _dio(dokument, RT.STYLES)
+    stilovi_xml = dio_stilova.element if dio_stilova is not None else None
+    return odlomci, tuple(okviri), tuple(slike), tablice(tijelo, postojeci, sekcije_odlomaka, stilovi_xml)
 
 
 def procitaj(sadrzaj: bytes, nazivi: NaziviUloga) -> DocModel:
@@ -503,7 +563,7 @@ def procitaj(sadrzaj: bytes, nazivi: NaziviUloga) -> DocModel:
     uloge = uloge_sekcija(len(sekcije))
     stilovi = _stilovi(dokument)
     podnozja = podnozja_sekcija(dokument.part, [s._sectPr for s in sekcije], stilovi)
-    odlomci, okviri = _odlomci(dokument, uloge, nazivi, stilovi)
+    odlomci, okviri, slike, tablice_tijela = _odlomci(dokument, uloge, nazivi, stilovi)
     return DocModel(
         sekcije=tuple(
             _sekcija(i + 1, uloga, s, p) for i, (uloga, s, p) in enumerate(zip(uloge, sekcije, podnozja))
@@ -513,6 +573,8 @@ def procitaj(sadrzaj: bytes, nazivi: NaziviUloga) -> DocModel:
         parna_neparna=_parna_neparna(dokument),
         pracene_promjene=pracene_promjene(dokument),
         okviri=okviri,
+        slike=slike,
+        tablice=tablice_tijela,
     )
 
 

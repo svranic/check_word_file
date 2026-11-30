@@ -40,10 +40,19 @@ class FormatPaketa:
     makro_nastavak: str
     glavni_dio: str
     makro_dio: str
+    # Vlastita granica veličine (MB); None znači zajedničku NAJVECA_VELICINA_MB.
+    najveca_mb: int | None = None
+
+    @property
+    def granica_mb(self) -> int:
+        return self.najveca_mb or NAJVECA_VELICINA_MB
 
 
 WORD = FormatPaketa(".docx", ".doc", ".docm", "word/document.xml", "word/vbaproject.bin")
 EXCEL = FormatPaketa(".xlsx", ".xls", ".xlsm", "xl/workbook.xml", "xl/vbaproject.bin")
+# Prezentacija s nekoliko fotografija iz mobitela lako prijeđe 10 MB.
+POWERPOINT = FormatPaketa(".pptx", ".ppt", ".pptm", "ppt/presentation.xml", "ppt/vbaproject.bin",
+                          najveca_mb=40)
 
 
 def _razlog_nastavka(naziv: str, fmt: FormatPaketa) -> RazlogOdbijanja | None:
@@ -94,14 +103,15 @@ def provjeri_ulaz(
 ) -> RazlogOdbijanja | None:
     """Vraća razlog odbijanja ili ``None`` ako je datoteka prihvatljiv paket formata ``fmt``.
 
-    ``STARI_DOC`` znači i stari .xls kad se provjerava Excel.
+    ``STARI_DOC`` znači i stari .xls (.ppt) kad se provjerava Excel (PowerPoint).
     """
     if not sadrzaj:
         return RazlogOdbijanja.PRAZNA
     razlog = _razlog_nastavka(naziv, fmt)
     if razlog:
         return razlog
-    if len(sadrzaj) > NAJVECA_VELICINA:
+    granica = fmt.najveca_mb * 1024 * 1024 if fmt.najveca_mb else NAJVECA_VELICINA
+    if len(sadrzaj) > granica:
         return RazlogOdbijanja.PREVELIKA
     if sadrzaj.startswith(_OLE_POTPIS):
         if _OLE_SIFRIRANO in sadrzaj:

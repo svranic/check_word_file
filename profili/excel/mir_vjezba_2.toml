@@ -1,0 +1,27 @@
+# Profil Excel vježbe 2 kolegija Metode izmjere i računanja u geodeziji i geomatici (MIR):
+# smjerni kut i duljina (2. geodetski zadatak) te orijentacija i polarna metoda
+# (1. geodetski zadatak). Bez osobnih podataka.
+
+[vjezba]
+id = "mir_vjezba_2"
+naziv = "MIR – Vježba 2 – Smjerni kut i duljina"
+# Nacrt: ne nudi se u studentskoj aplikaciji dok se ne objavi (true).
+objavljeno = false
+
+[naziv_datoteke]
+sufiks = "_GiG_MIR_Vjezba_2"
+nastavak = ".xlsx"
+
+[zadaci]
+vrste = ["smjerni", "polarno"]
+raspodjela = "svi"
+# Očitanja horizontalnog kruga na cijelu sekundu (Topcon, 1″).
+korak_mjerenja = 1
+sjeme = 20270315
+osobni_podaci = true
+osnovne_funkcije = [
+    "SIN", "COS", "TAN", "COT", "ASIN", "ACOS", "ATAN", "ATAN2", "ACOT", "RADIANS", "DEGREES", "PI",
+    "SQRT", "POWER", "ABS", "SIGN", "INT", "TRUNC", "ROUND", "ROUNDUP", "ROUNDDOWN", "MOD", "QUOTIENT",
+    "SUM", "MIN", "MAX", "IF", "AND", "OR", "NOT",
+]
+lozinka = ""

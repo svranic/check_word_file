@@ -39,6 +39,7 @@ class VrstaIzvora(Enum):
     STIL = "STIL"
     IZRAVNO = "IZRAVNO"
     SEKCIJA = "SEKCIJA"
+    NUMERACIJA = "NUMERACIJA"
 
 
 @dataclass(frozen=True)

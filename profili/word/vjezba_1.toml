@@ -65,6 +65,11 @@ razmak_ispred = "6 pt"
 razmak_iza = "6 pt"
 # Višestruki prored u retcima: "1" je jednostruko.
 prored = "1"
+# Uvlake osnovnog teksta (neobavezne; izostavljena se ne provjerava). Prvi red je
+# negativan za viseću uvlaku. Sažetak ima vlastite uvlake (pravilo R-SAZETAK).
+uvlaka_lijevo = "0 cm"
+uvlaka_desno = "0 cm"
+uvlaka_prvi_red = "0 cm"
 
 [pravila.R-NASLOVI]
 ukljuceno = true
@@ -80,6 +85,26 @@ razmak_ispred = "6 pt"
 razmak_iza = "6 pt"
 # Wordova numeracija naslova; {n} je redni broj naslova u stilu iz profila, redom u dokumentu.
 oznaka = "{n}."
+# Naslov poglavlja (i njegov broj) počinje na lijevoj margini: lijeva uvlaka umanjena za
+# viseću. Naslov sažetka se ne provjerava. Neobavezno; izostavljeno se ne provjerava.
+uvlaka_lijevo = "0 cm"
+
+[pravila.R-NASLOVNICA]
+# Naslov rada mora biti upisan na naslovnici; dovoljan je jedan od oblika. Usporedba ne
+# razlikuje velika i mala slova, dijakritike ni završnu interpunkciju („…Varaždinu?“).
+ukljuceno = true
+naslov = [
+    "Zašto sam upisao Studij geodezije i geomatike u Varaždinu",
+    "Zašto sam upisala Studij geodezije i geomatike u Varaždinu",
+    "Zašto sam upisala/upisao Studij geodezije i geomatike u Varaždinu",
+    "Zašto sam upisao/upisala Studij geodezije i geomatike u Varaždinu",
+]
+# Tekst iz predloška koji student mora zamijeniti stvarnim podacima.
+predlozak = ["Naslov rada", "Naziv kolegija", "mjesec, godina"]
+
+[pravila.R-PRAZNI]
+# Bez praznih odlomaka (Enter) u radu iza naslovnice; prijelom stranice je dopušten.
+ukljuceno = true
 
 [pravila.R-SAZETAK]
 ukljuceno = true

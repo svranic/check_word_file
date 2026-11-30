@@ -10,6 +10,10 @@ from dataclasses import dataclass
 
 from docx.oxml.ns import qn
 
+from provjera.word.jezgra.model.stilovi import iz_ppr
+
+_UVLAKE = ("uvlaka_lijevo", "uvlaka_desno", "uvlaka_prvi_red")
+
 _RAZINA = re.compile(r"%([1-9])")
 _RIMSKI = (
     (1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"),
@@ -33,6 +37,8 @@ class _Razina:
     format: str
     uzorak: str
     stil: str | None
+    # Uvlake iz ``w:lvl/w:pPr/w:ind`` (twipsi); nezapisane nedostaju.
+    uvlake: tuple[tuple[str, int], ...] = ()
 
 
 def _val(element, oznaka: str) -> str | None:
@@ -53,11 +59,14 @@ def _razina(lvl, osnova: _Razina | None = None) -> _Razina:
     oblik = _val(lvl, "w:numFmt")
     uzorak = _val(lvl, "w:lvlText")
     stil = _val(lvl, "w:pStyle")
+    uvlake = dict(osnova.uvlake) if osnova else {}
+    uvlake.update({k: v for k, v in iz_ppr(lvl.find(qn("w:pPr"))).items() if k in _UVLAKE})
     return _Razina(
         start=start if start is not None else (osnova.start if osnova else 0),
         format=oblik if oblik is not None else (osnova.format if osnova else "decimal"),
         uzorak=uzorak if uzorak is not None else (osnova.uzorak if osnova else ""),
         stil=stil if stil is not None else (osnova.stil if osnova else None),
+        uvlake=tuple(sorted(uvlake.items())),
     )
 
 
@@ -148,8 +157,7 @@ class Brojaci:
         self._brojaci: dict[str, list[int | None]] = {}
         self._koristeni: set[str] = set()
 
-    def sljedeca(self, num_id: str | None, ilvl: int | None, stil_id: str | None) -> Numeracija | None:
-        """Numeracija sljedećeg odlomka; ``None`` znači da odlomak nije numeriran."""
+    def _razina(self, num_id: str | None, ilvl: int | None, stil_id: str | None) -> tuple[_Num, int, _Razina] | None:
         if not num_id or num_id == "0" or num_id not in self._num:
             return None
         num = self._num[num_id]
@@ -159,6 +167,19 @@ class Brojaci:
         razina = num.razine.get(ilvl)
         if razina is None or razina.format == "none":
             return None
+        return num, ilvl, razina
+
+    def uvlake(self, num_id: str | None, ilvl: int | None, stil_id: str | None) -> dict[str, int]:
+        """Uvlake razine numeracije odlomka (bez brojanja); prazno ako odlomak nije numeriran."""
+        pogodak = self._razina(num_id, ilvl, stil_id)
+        return dict(pogodak[2].uvlake) if pogodak else {}
+
+    def sljedeca(self, num_id: str | None, ilvl: int | None, stil_id: str | None) -> Numeracija | None:
+        """Numeracija sljedećeg odlomka; ``None`` znači da odlomak nije numeriran."""
+        pogodak = self._razina(num_id, ilvl, stil_id)
+        if pogodak is None:
+            return None
+        num, ilvl, razina = pogodak
         brojaci = self._brojaci.setdefault(num.apstraktni, [None] * 9)
         if num_id not in self._koristeni:
             self._koristeni.add(num_id)

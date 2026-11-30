@@ -1,0 +1,20 @@
+# Referentni skup Vježbe 4: za svaki primjer skup pravila koja ne smiju proći.
+# Primjere generira tests/word/alati/generator_vjezba_4.py; ime i JMBAG su izmišljeni.
+
+rbr = 54
+naziv = "Ana_Horvat_GiG_OG_Vjezba_4.docx"
+
+[primjeri.ispravan]
+padaju = []
+
+[primjeri.prazan_predlozak]
+padaju = ["R-NASLOVNICA", "R-TEKST", "R-SLIKE", "R-TABLICE"]
+
+[primjeri.tuda_fotografija]
+padaju = ["R-SLIKE", "R-TABLICE"]
+
+[primjeri.opis_slike_tekst]
+padaju = ["R-SLIKE"]
+
+[primjeri.tablica_necentrirana]
+padaju = ["R-TABLICE"]

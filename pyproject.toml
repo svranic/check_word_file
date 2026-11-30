@@ -12,6 +12,9 @@ dependencies = [
     "fpdf2==2.8.9",
     # Vremenska zona Europe/Zagreb i na sustavima bez tz baze (Windows).
     "tzdata==2026.5",
+    "python-pptx==1.0.2",
+    # Osobne fotografije Vježbe 4 (izrada, otisak, veličina umetnutih slika).
+    "pillow==12.3.0",
 ]
 
 [dependency-groups]

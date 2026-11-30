@@ -3,9 +3,10 @@
 Alat za provjeru vježbi kolegija *Osnove geoinformatike*: tehničko oblikovanje Word
 zadaća i formule u Excel trigonometrijskim obrascima.
 
-- `apps/student.py`: javna web provjera za studente (Streamlit Community Cloud). Jedan link, a u izborniku su i Word i Excel vježbe (`profili/word/` i `profili/excel/`).
-- `apps/nastavnik.py`: lokalna aplikacija za nastavnika (priprema Word vježbe, batch provjera).
+- `apps/student.py`: javna web provjera za studente (Streamlit Community Cloud). Jedan link, a u izborniku su Word, Excel i PowerPoint vježbe (`profili/word/`, `profili/excel/`, `profili/powerpoint/`).
+- `apps/nastavnik.py`: lokalna aplikacija za nastavnika (priprema Word vježbe, batch provjera; skupna provjera Excel i PowerPoint vježbi).
 - `python -m provjera.excel`: izrada Excel predložaka i provjera predaja (naredbeni redak).
+- `python -m provjera.powerpoint`: PowerPoint predložak vježbe 3, prezentacija auditornih vježbi i provjera predaja.
 
 ## Struktura
 
@@ -15,8 +16,10 @@ zadaća i formule u Excel trigonometrijskim obrascima.
 | `provjera/word/jezgra/`, `provjera/word/adapteri/` | provjera Word zadaća |
 | `provjera/excel/jezgra/` | čitač .xlsx, izračun formula, tipovi zadataka, provjera |
 | `provjera/excel/adapteri/` | izrada predloška (openpyxl), skupna provjera i zbirni izvještaj |
-| `profili/word/`, `profili/excel/` | profili vježbi (TOML) |
-| `tests/word/`, `tests/excel/`, `tests/zajednicko/` | testovi; `tests/test_arhitektura.py` čuva granice paketa |
+| `provjera/powerpoint/jezgra/` | čitač .pptx (bez python-pptx), obilježja predloška, profil, provjera |
+| `provjera/powerpoint/adapteri/` | izrada predloška i auditornih vježbi (python-pptx), skupna provjera i zbirni izvještaj |
+| `profili/word/`, `profili/excel/`, `profili/powerpoint/` | profili vježbi (TOML) |
+| `tests/word/`, `tests/excel/`, `tests/powerpoint/`, `tests/zajednicko/` | testovi; `tests/test_arhitektura.py` čuva granice paketa |
 
 ## Pokretanje
 
@@ -64,7 +67,52 @@ zaštićena. Lozinka se zadaje s `--lozinka`; bez nje naredba generira slučajnu
 je u izlaznu mapu (`LOZINKA_ZASTITE.txt`). Provjera lozinku ne treba, a promijenjen
 JMBAG u zaglavlju lista prijavljuje kao grešku.
 
-## Privatnost
+## PowerPoint vježba (prezentacija o sebi)
+
+Predložak i prezentacija auditornih vježbi izrađuju se u omjeru 16:9 i 4:3 (bez `--omjer` obje inačice):
+
+```bash
+uv run python -m provjera.powerpoint predlozak izlaz/   # GiG_OG_Vjezba_3_predlozak_16x9.pptx i _4x3.pptx
+uv run python -m provjera.powerpoint auditorne izlaz/   # GiG_OG_Vjezba_3_auditorne_vjezbe_16x9.pptx i _4x3.pptx
+```
+
+Provjera predaja (pragovi su u `profili/powerpoint/vjezba_3.toml`):
+
+```bash
+uv run python -m provjera.powerpoint provjeri profili/powerpoint/vjezba_3.toml predaja.pptx
+uv run python -m provjera.powerpoint provjeri profili/powerpoint/vjezba_3.toml predaje/     --popis isvu.xlsx --izvjestaj zbirno.xlsx
+```
+
+Stavke su **obavezne** (naziv, predložak i veličina slajda, rasporedi, naslovni slajd s
+imenom i prezimenom, završni sa zahvalom, 4–6 slajdova s naslovima, bez praznih mjesta,
+najviše 6 natuknica i 40 riječi po slajdu, tekst od 18 pt, 2 različite neizobličene
+fotografije, animacija, broj slajda) ili **preporuke** koje ne ruše provjeru (bilješke,
+zamjenski tekst, slike unutar slajda, isti prijelazi, najviše 5 animacija po slajdu,
+bez broja na naslovnom, fontovi predloška, skriveni slajdovi). Uvježbano trajanje
+provjerava se tek uz `trajanje = "upozorenje"` ili `"obavezno"`. Uz `--popis` se ime na
+naslovnom slajdu uspoređuje s ISVU popisom, a list „Iste fotografije“ zbirnog izvještaja
+navodi predaje s istim datotekama fotografija. Prezentacija smije imati do 40 MB.
+
+Predložak ima temu "GiG OG" (crvena logotipa, tamnoplava, Calibri) i sedam rasporeda s hrvatskim
+imenima (`Naslovni slajd` … `Završni slajd`), koji su ujedno otisak predloška za provjeru. Rasporeda
+"Prazno" namjerno nema: student slajdove gradi iz rezerviranih mjesta. Studentima se daje jedna
+inačica predloška preimenovana u `GiG_OG_Vjezba_3_predlozak.pptx`.
+
+## Word vježba 4 (IrfanView – tehničko izvješće)
+
+Svaki student obrađuje svoju fotografiju: dulja stranica je 3200 + 5 · (Rbr. − 1) piksela, a DPI se
+bira iz popisa (nikad 72, 300 ni 600). Fotografije nastaju iz osam CC0 fotografija u
+`provjera/word/jezgra/fotografije/` (izvori u `IZVORI.md`), uvijek jednako za isti Rbr. i sjeme
+(`[fotografija] sjeme` u `profili/word/vjezba_4.toml`). U web provjeri student upiše Rbr., preuzme
+fotografiju i provjeri izvješće; pravila `R-SLIKE` i `R-TABLICE` provjeravaju slike (broj, u retku,
+izobličenje, opisi, dodijeljena fotografija) i tablice (opisi, vrijednosti prema fotografiji).
+
+```bash
+# predložak izvješća, zadaća s tablicom zadataka, ispunjeni primjer, fotografije i Excel tablica zadataka
+uv run python -m provjera.word vjezba-4 izlaz/ --popis isvu.xlsx
+uv run python -m provjera.powerpoint auditorne-irfanview izlaz/ --omjer 16:9
+```
+
 
 Stvarni podaci (ISVU izvozi, studentski radovi, mapa `samples/`) nikad ne ulaze u repozitorij. To osigurava `.gitignore`, a provjerava test `tests/test_arhitektura.py`. U `tests/` smiju biti samo sintetski podaci.
 

@@ -30,7 +30,7 @@ BASELINE = KORIJEN / "tests" / "word" / "fixtures" / "vjezba_1_baseline.toml"
 # Otisak i verzija baseline profila izračunati prije uvođenja zastavice (verzija nakon
 # dodavanja pravila R-BOJA; novo pravilo mijenja verziju, ali ne i otisak formule).
 OTISAK_BASELINE = "888f585e36ac"
-VERZIJA_BASELINE = "174b3850"
+VERZIJA_BASELINE = "90b99d75"
 STRANE = ("gore", "dolje", "lijevo", "desno")
 PROLAZ = (usporedi("ispravan", set(), set(), {"R-MARGINE"}),)
 

@@ -192,6 +192,15 @@ def podnozje_s_brojem(sekcija):
 NASLOVNICA = "Ana Horvat, 0000000000"
 
 
+def _naslovnica(dokument, profil: Profil, tekst: str) -> None:
+    """Odlomak naslovnice; uz R-NASLOVNICA u istom odlomku (novi redak) i naslov rada."""
+    odlomak = dokument.add_paragraph(tekst)
+    naslovi = getattr(profil.pravila.get("R-NASLOVNICA"), "naslov", ())
+    if naslovi:
+        odlomak.add_run().add_break()
+        odlomak.add_run(naslovi[0])
+
+
 def _dokument(rbr: int, profil: Profil, jedna_sekcija: bool = False, naslovnica_tekst: str = NASLOVNICA):
     dokument = docx.Document()
     _normal(dokument, profil)
@@ -202,12 +211,12 @@ def _dokument(rbr: int, profil: Profil, jedna_sekcija: bool = False, naslovnica_
     tijelo = _tijelo(rbr, profil)
     if jedna_sekcija:
         _margine(naslovnica, **tijelo)
-        dokument.add_paragraph(naslovnica_tekst)
+        _naslovnica(dokument, profil, naslovnica_tekst)
         _sadrzaj(dokument, profil)
         podnozje_s_brojem(naslovnica)
         return dokument
     _margine(naslovnica, *(mm_u_twips(profil.formula.naslovnica),) * 4)
-    dokument.add_paragraph(naslovnica_tekst)
+    _naslovnica(dokument, profil, naslovnica_tekst)
     sekcija = dokument.add_section(WD_SECTION_START.NEW_PAGE)
     _a4(sekcija)
     _margine(sekcija, **tijelo)
