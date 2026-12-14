@@ -1,0 +1,341 @@
+;;
+;;1 STALNE GEODETSKE TOÈKE
+;;
+*10405-1,1.4.5. Kontrolno odmjeranje (0.09mm)
+A,2,-.5
+*10404-1,1.4.4. Linija mjerenja (0.15mm)
+A,4,-.5,0,-.5
+*10406-1,1.4.6 Linija podruèja mjerenih podataka (0.30mm)
+A,.8,-0.2
+;;
+;;2 ZGRADE
+;;
+*20104-1,2.1.4. Zgrade u izgradnji (0.15mm)
+A,1,-1
+*20108-1,2.1.8. Prolaz ispod zgrade (0.15mm)
+A,.8,-.8
+*20109-1,2.1.9. Zgrada nad prometnicom (0.20mm)
+A,1,-.75,0,-.75
+*20110-1,2.1.10. Istake na zgradama (0.20mm)
+A,1,-1
+*20402-1,2.4.2. Podzemna zgrada (0.15mm)
+A,.6,-.4
+;;
+;;3 DRUGE GRAÐEVINE I IZGRAÐENE POVRŠINE
+;;
+*30501A-1,3.5.1. Nasip - do 2m visine /d = 0.6mm G (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,s=1],0.5
+*30501B-1,3.5.1. Nasip - do 2m visine /d = 0.6mm D (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,y=-0.6,s=1],0.5
+*30501C-1,3.5.1. Nasip - do 2m visine /d = 0.6mm GD (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,s=1],2,[30501A-1,C:\acad_linije\1000,y=-0.6,s=1],0.5
+*30501D-1,3.5.1. Nasip - do 2m visine /d = 2mm G (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,s=1],0.5
+*30501E-1,3.5.1. Nasip - do 2m visine /d = 2mm D (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,y=-2,s=1],0.5
+*30501F-1,3.5.1. Nasip - viši od 2m bez raspoznatljivog dna /d = 0.6mm G (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,s=1],2,[30501A-1,C:\acad_linije\1000,s=0.5],0.5
+*30501G-1,3.5.1. Nasip - viši od 2m bez raspoznatljivog dna /d = 0.6mm D (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,y=-0.6,s=1],2,[30501A-1,C:\acad_linije\1000,y=-0.3,s=0.5],0.5
+*30501H-1,3.5.1. Nasip - viši od 2m bez raspoznatljivog dna /d = 2mm G (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,s=1],2,[30501B-1,C:\acad_linije\1000,s=0.5],0.5
+*30501I-1,3.5.1. Nasip - viši od 2m bez raspoznatljivog dna /d = 2mm D (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,y=-2,s=1],2,[30501B-1,C:\acad_linije\1000,y=-1,s=0.5],0.5
+*30501J-1,3.5.1. Nasip - viši od 2m bez raspoznatljivog dna /d = 4mm G (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,s=2],2,[30501B-1,C:\acad_linije\1000,s=1],0.5
+*30501K-1,3.5.1. Nasip - viši od 2m bez raspoznatljivog dna /d = 4mm D (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,y=-4,s=2],2,[30501B-1,C:\acad_linije\1000,y=-2,s=1],0.5
+*30502A-1,3.5.2. Usjek - do 2m visine /d = 0.6mm G (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,y=-0.6,s=1],0.5
+*30502B-1,3.5.2. Usjek - do 2m visine /d = 0.6mm D (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,s=1],0.5
+*30502C-1,3.5.2. Usjek - do 2m visine /d = 2mm G (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,y=-2,s=1],0.5
+*30502D-1,3.5.2. Usjek - do 2m visine /d = 2mm D (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,s=1],0.5
+*30502E-1,3.5.2. Usjek - viši od 2m bez raspoznatljivog dna /d = 0.6mm G (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,y=-0.6,s=1],2,[30501A-1,C:\acad_linije\1000,y=-0.3,s=0.5],0.5
+*30502F-1,3.5.2. Usjek - viši od 2m bez raspoznatljivog dna /d = 0.6mm D (0.15mm)
+A,1.5,[30501A-1,C:\acad_linije\1000,s=1],2,[30501A-1,C:\acad_linije\1000,s=0.5],0.5
+*30502G-1,3.5.2. Usjek - viši od 2m bez raspoznatljivog dna /d = 2mm G (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,y=-2,s=1],2,[30501B-1,C:\acad_linije\1000,y=-1,s=0.5],0.5
+*30502H-1,3.5.2. Usjek - viši od 2m bez raspoznatljivog dna /d = 2mm G (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,s=1],2,[30501B-1,C:\acad_linije\1000,s=0.5],0.5
+*30502I-1,3.5.2. Usjek - viši od 2m bez raspoznatljivog dna /d = 4mm G (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,y=-4,s=2],2,[30501B-1,C:\acad_linije\1000,y=-2,s=1],0.5
+*30502J-1,3.5.2. Usjek - viši od 2m bez raspoznatljivog dna /d = 4mm D (0.15mm)
+A,1.5,[30501B-1,C:\acad_linije\1000,s=2],2,[30501B-1,C:\acad_linije\1000,s=1],0.5
+*30503A-1,3.5.3. Okomiti i strmi usjek viši od 3 m G (0.15mm)
+A, 1.2,[30503-1,C:\acad_linije\1000,s=1],0.8
+*30503B-1,3.5.3. Okomiti i strmi usjek viši od 3 m D (0.15mm)
+A, 1.2,[30503-1,C:\acad_linije\1000,R=-180,s=1],0.8
+*30504A-1,3.5.4. Kameni i betonski zid /5mm G (0.15mm)
+A, 4,[30504-1,C:\acad_linije\1000,s=1],1
+*30504B-1,3.5.4. Kameni i betonski zid /5mm D (0.15mm)
+A, 4,[30504-1,C:\acad_linije\1000,R=-180,s=1],1
+*30504C-1,3.5.4. Kameni i betonski zid - dva meðna vlasnika /5mm GD (0.15mm)
+A, 4,[30504-1,C:\acad_linije\1000,s=1],5,[30504-1,C:\acad_linije\1000,R=-180,s=1],1
+*30504D-1,3.5.4. Kameni i betonski zid /10mm G (0.15mm)
+A, 8,[30504-1,C:\acad_linije\1000,s=1],2
+*30504E-1,3.5.4. Kameni i betonski zid /10mm D (0.15mm)
+A, 8,[30504-1,C:\acad_linije\1000,R=-180,s=1],2
+*30504F-1,3.5.4. Kameni i betonski zid - dva meðna vlasnika /10mm GD (0.15mm)
+A, 8,[30504-1,C:\acad_linije\1000,s=1],10,[30504-1,C:\acad_linije\1000,R=-180,s=1],2
+*30505A-1,3.5.5. Potporni zid od kamena ili betona - okomiti /5mm G (0.15mm)
+A, 4,[30505A-1,C:\acad_linije\1000,s=1],1
+*30505B-1,3.5.5. Potporni zid od kamena ili betona - okomiti /5mm D (0.15mm)
+A, 4,[30505A-1,C:\acad_linije\1000,R=-180,s=1],1
+*30505C-1,3.5.5. Potporni zid od kamena ili betona - okomiti /20mm G (0.15mm)
+A, 15,[30505A-1,C:\acad_linije\1000,s=1],5
+*30505D-1,3.5.5. Potporni zid od kamena ili betona - okomiti /20mm D (0.15mm)
+A, 15,[30505A-1,C:\acad_linije\1000,R=-180,s=1],5
+*30505E-1,3.5.5. Potporni zid od kamena ili betona - kosi /5mm G (0.15mm)
+A, 6.075,[30505B-1,C:\acad_linije\1000,R=-180,s=1],6.075
+*30505F-1,3.5.5. Potporni zid od kamena ili betona - kosi /5mm D (0.15mm)
+A, 6.075,[30505B-1,C:\acad_linije\1000,s=1],6.075
+*30505G-1,3.5.5. Potporni zid od kamena ili betona - kosi /20mm G (0.15mm)
+A, 13.575,[30505B-1,C:\acad_linije\1000,R=-180,s=1],13.575
+*30505H-1,3.5.5. Potporni zid od kamena ili betona - kosi /20mm D (0.15mm)
+A, 13.575,[30505B-1,C:\acad_linije\1000,s=1],13.575
+*30507A-1,3.5.7. Drvena ograda /5mm G (0.15mm)
+A, 4,[30507-1,C:\acad_linije\1000,s=1],1
+*30507B-1,3.5.7. Drvena ograda /5mm D (0.15mm)
+A, 4,[30507-1,C:\acad_linije\1000,R=-180,s=1],1
+*30507C-1,3.5.7. Drvena ograda /10mm G (0.15mm)
+A, 8,[30507-1,C:\acad_linije\1000,s=1],2
+*30507D-1,3.5.7. Drvena ograda /10mm D (0.15mm)
+A, 8,[30507-1,C:\acad_linije\1000,R=-180,s=1],2
+*30507E-1,3.5.7. Drvena ograda - dva meðna vlasnika /5mm GD (0.15mm)
+A, 4,[30507-1,C:\acad_linije\1000,s=1],5,[30507-1,C:\acad_linije\1000,R=-180,s=1],1
+*30507F-1,3.5.7. Drvena ograda - dva meðna vlasnika /10mm GD (0.15mm)
+A, 8,[30507-1,C:\acad_linije\1000,s=1],10,[30507-1,C:\acad_linije\1000,R=-180,s=1],2
+*30508A-1,3.5.8. Žièana ograda /5mm G (0.15mm)
+A, 4,[30508-1,C:\acad_linije\1000,s=1],1
+*30508B-1,3.5.8. Žièana ograda /5mm D (0.15mm)
+A, 4,[30508-1,C:\acad_linije\1000,R=-180,s=1],1
+*30508C-1,3.5.8. Žièana ograda /10mm G (0.15mm)
+A, 8,[30508-1,C:\acad_linije\1000,s=1],2
+*30508D-1,3.5.8. Žièana ograda /10mm D (0.15mm)
+A, 8,[30508-1,C:\acad_linije\1000,R=-180,s=1],2
+*30508E-1,3.5.8. Žièana ograda - dva meðna vlasnika /5mm GD (0.15mm)
+A, 4,[30508-1,C:\acad_linije\1000,s=1],5,[30508-1,C:\acad_linije\1000,R=-180,s=1],1
+*30508F-1,3.5.8. Žièana ograda - dva meðna vlasnika /10mm GD (0.15mm)
+A, 8,[30508-1,C:\acad_linije\1000,s=1],10,[30508-1,C:\acad_linije\1000,R=-180,s=1],2
+*30509A-1,3.5.9. Željezna ograda /5mm G (0.15mm)
+A, 4,[30509-1,C:\acad_linije\1000,s=1],1
+*30509B-1,3.5.9. Željezna ograda /5mm D (0.15mm)
+A, 4,[30509-1,C:\acad_linije\1000,R=-180,s=1],1
+*30509C-1,3.5.9. Željezna ograda /10mm G (0.15mm)
+A, 8,[30509-1,C:\acad_linije\1000,s=1],2
+*30509D-1,3.5.9. Željezna ograda /10mm D (0.15mm)
+A, 8,[30509-1,C:\acad_linije\1000,R=-180,s=1],2
+*30509E-1,3.5.9. Željezna ograda - dva meðna vlasnika /5mm GD (0.15mm)
+A, 4,[30509-1,C:\acad_linije\1000,s=1],5,[30509-1,C:\acad_linije\1000,R=-180,s=1],1
+*30509F-1,3.5.9. Željezna ograda - dva meðna vlasnika /10mm GD (0.15mm)
+A, 8,[30509-1,C:\acad_linije\1000,s=1],10,[30509-1,C:\acad_linije\1000,R=-180,s=1],2
+*30511A-1,3.5.11. Jarak širine do 1 m /5mm GD (0.15mm)
+A, 4,[30511-1,C:\acad_linije\1000,s=1],5,[30511-1,C:\acad_linije\1000,R=-180,s=1],1
+*30511B-1,3.5.11. Jarak širine do 1 m /10mm GD (0.15mm)
+A, 8,[30511-1,C:\acad_linije\1000,s=1],10,[30511-1,C:\acad_linije\1000,R=-180,s=1],2
+*30512A-1,3.5.12. Strmi zasjek u stijeni /4mm G (0.15mm)
+A, 3,[30512-1,C:\acad_linije\1000,s=1],1
+*30512B-1,3.5.12. Strmi zasjek u stijeni /4mm D (0.15mm)
+A, 3,[30512-1,C:\acad_linije\1000,R=-180,s=1],1
+*30512C-1,3.5.12. Strmi zasjek u stijeni /12mm G (0.15mm)
+A, 8,[30512-1,C:\acad_linije\1000,s=1],4
+*30512D-1,3.5.12. Strmi zasjek u stijeni /12mm D (0.15mm)
+A, 8,[30512-1,C:\acad_linije\1000,R=-180,s=1],4
+;;
+;;4 VODOVI I PRIPADAJUÆI OBJEKTI KATASTRA INFRASTRUKTURE
+;;
+*40101-1,4.1.1. Nadzemni vod elektriène energije niskog napona (0.15mm)
+A,4.0,-1.0
+*40106-1,4.1.6. Nadzemni vod elektriène energije srednjeg napona (0.15mm)
+A,4.0,-1.0
+*40217-1,4.2.17. Zdenac (galerija, komora) elektroenergetske mreže (0.15mm)
+A,1.0,-1.0
+*40301-1,4.3.1. Nadzemni plinovod (0.15mm)
+A,7.0,-3.0
+*40501-1,4.5.1. Nadzemni toplovod (0.15mm)
+A,7.0,-3.0
+*40503-1,4.5.3. Nadzemni parovod (0.15mm)
+A,7.0,-3.0
+*40505-1,4.5.5. Nadzemni vrelovod (0.15mm)
+A,7.0,-3.0
+*40606-1,4.6.6. Zdenac (galerija, komora) toplovoda, vrelovoda ili parovoda (0.15mm)
+A,1.0,-1.0
+*40701-1,4.7.1. Nadzemni naftovod (0.15mm)
+A,7.0,-3.0
+*40801-1,4.8.1. Nadzemni vodovod (0.15mm)
+A,7.0,-3.0
+*40909-1,4.9.9. Zdenac (galerija, komora) vodovodne mreže (0.15mm)
+A,1.0,-1.0
+*40917-1,4.9.17. Spremnik vodovoda (rezervoar) - podzemni (0.25mm)
+A,2.0,-2.0
+*41001-1,4.10.1. Nadzemni vod elektronièkih komunikacija (0.15mm)
+A,4.0,-1.0
+*41003-1,4.10.3. Distributivna telekomunikacijska kanalizacija (DTK) (0.15mm)
+A,3.0,-2.0
+*41004-1,4.10.4. Radio relejni koridor (0.2mm)
+A,1.0,-1.0
+*41311-1,4.13.11. Galerija (komora) odvodne mreže (0.15mm)
+A,1.0,-1.0
+*41401-1,4.14.1. Zajednièki tunel za podzemne vodove (0.15mm)
+A,1.0,-1.0
+*41402-1,4.14.2. Zajednièki kanal za podzemne vodove (0.15mm)
+A,1.5,-0.5
+*41404-1,4.14.4. Zajednièki zdenac (galerija, komora) (0.15mm)
+A,1.0,-1.0
+*41407-1,4.14.7. Podvodni ili podmorski vod (0.15mm)
+A,0,[41407-1,C:\acad_linije\1000,R=270,Y=-0.75,X=0.75,s=1],-3,[41407-1,C:\acad_linije\1000,Y=-0.75,X=0.75,s=1],0
+*41408A-1,4.14.8. Nesigurno definiran vod (0.3mm)
+A,0,-1,0,-1,0,-5,0,-1,0,-1,0,-1
+*41418-1,4.14.18. Spremnik goriva (nafta, benzin, plin) - podzemni (0.25mm)
+A,2.0,-2.0
+;;
+;;5 PROMET
+;;
+*50108-1,5.1.8. Staza (0.2mm)
+A,2.5,-1.0
+*50110-1,5.1.10. Cestovni tunel (0.18mm)
+A,2,-1.0
+*50207-1,5.2.7. Željeznièki tunel (0.18mm)
+A,2,-1.0
+*50209-1,5.2.9. Žièara - putnièka, skijaška i teretna (0.18mm)
+A,5,-1.0
+*50216-1,5.2.16. Napuštena željeznièka pruga (0.4mm)
+A,4,-2.0
+*50402-1,5.4.2. Plovidbeni pravci (0.15mm)
+A,2,-1.0
+;;
+;;6 VEGETACIJA, VRSTE UPORABE ZEMLJIŠTA I PRAVNI REŽIMI
+;;
+*60117-1,6.1.17. Šumska prosjeka (0.15mm)
+A,3.0,-1.0
+*60122A-1,6.1.22. Drvored bjelogorièni (0.15mm)
+A,0,-0.525,[60122-1,C:\acad_linije\1000,s=1],-9.475
+*60122B-1,6.1.22. Drvored bjelogorièni - uz cestu G (0.15mm)
+A,1.05,[60122-1,C:\acad_linije\1000,y=1.075,s=1],8.95
+*60122C-1,6.1.22. Drvored bjelogorièni - uz cestu D (0.15mm)
+A,1.05,[60122-1,C:\acad_linije\1000,y=-1.075,s=1],8.95
+*60122D-1,6.1.22. Drvored bjelogorièni - granica kultura (0.15mm)
+A,1.05,[60122-1,C:\acad_linije\1000,y=1.075,s=1],10,[60122-1,C:\acad_linije\1000,y=-1.075,s=1],8.95
+*60123A-1,6.1.23. Drvored crnogorièni (0.15mm)
+A,0,[60123-1,C:\acad_linije\1000,A=0,s=1],-10
+*60123B-1,6.1.23. Drvored crnogorièni - uz cestu G (0.15mm)
+A,1.05,[60123A-1,C:\acad_linije\1000,A=0,y=1.1,s=1],8.95
+*60123C-1,6.1.23. Drvored crnogorièni - uz cestu D (0.15mm)
+A,1.05,[60123A-1,C:\acad_linije\1000,A=0,y=-1.1,s=1],8.95
+*60123D-1,6.1.23. Drvored crnogorièni - granica kultura (0.15mm)
+A,1.05,[60123A-1,C:\acad_linije\1000,A=0,y=1.1,s=1],10,[60123A-1,C:\acad_linije\1000,A=0,y=-1.095,s=1],8.95
+*60124A-1,6.1.24. Živica (0.15mm)
+A,0,-0.275,[60124-1,C:\acad_linije\1000,s=1],-4.725
+*60124B-1,6.1.24. Živica - uz cestu G (0.15mm)
+A,0.55,[60124-1,C:\acad_linije\1000,Y=0.575,s=1],4.45
+*60124C-1,6.1.24. Živica - uz cestu D (0.15mm)
+A,0.55,[60124-1,C:\acad_linije\1000,Y=-0.575,s=1],4.45
+*60124D-1,6.1.24. Živica - ograda dvaju korisnika (0.15mm)
+A,0.55,[60124-1,C:\acad_linije\1000,Y=0.575,s=1],5,[60124-1,C:\acad_linije\1000,Y=-0.575,s=1],4.45
+*60132-1,6.1.32. Gromaèa (0.20mm)
+A,0,-0.8
+;;
+;;7 VODE I S NJIMA POVEZANI OBJEKTI
+;;
+*70106-1,7.1.6. Potok - povremena voda (od 0.15 do 0.50mm)
+A,2,-1
+*70201A-1,7.2.1. Slap/vodopad/prag - do 2m visine 1/1 (0.15mm) 
+A,0,[70201-1,C:\acad_linije\1000,s=1],-1
+*70201B-1,7.2.1. Slap/vodopad/prag - do 2m visine 2/2 (0.15mm) 
+A,0,[70201-1,C:\acad_linije\1000,s=2],-2
+*70201C-1,7.2.1. Slap/vodopad/prag - preko 2m visine /2mm (0.15mm) 
+A,0,-2,[70201A-1,C:\acad_linije\1000,A=0,s=1]
+*70201D-1,7.2.1. Slap/vodopad/prag - preko 2m visine /3mm (0.15mm) 
+A,0,-3,[70201A-1,C:\acad_linije\1000,A=0,s=1]
+*70201E-1,7.2.1. Slap/vodopad/prag - izgraðeni /2mm G (0.15mm) 
+A,1,[70201-1,C:\acad_linije\1000,Y=1,s=2],1
+*70201F-1,7.2.1. Slap/vodopad/prag - izgraðeni /2mm D(0.15mm)
+A,1,[70201-1,C:\acad_linije\1000,Y=-1,s=2],1
+*70218A-1,7.2.18. Drvena obaloutvrda G (0.15mm) 
+A,2.5,[70201-1,C:\acad_linije\1000,Y=0.25s=0.5],2.5
+*70218B-1,7.2.18. Drvena obaloutvrda D (0.15mm) 
+A,2.5,[70201-1,C:\acad_linije\1000,y=-0.25,s=0.5],2.5
+*70219A-1,7.2.19. Kosa obaloutvrda 10mm G (0.15mm)
+A,6,[70224A-1,C:\acad_linije\1000,R=180,s=1],3.5,[70224B-1,C:\acad_linije\1000,R=180,s=1],3.5,[70224A-1,C:\acad_linije\1000,R=180,s=1],6
+*70219B-1,7.2.19. Kosa obaloutvrda 10mm D (0.15mm) 
+A,6,[70224A-1,C:\acad_linije\1000,s=1],3.5,[70224B-1,C:\acad_linije\1000,s=1],3.5,[70224A-1,C:\acad_linije\1000,s=1],6
+*70219C-1,7.2.19. Kosa obaloutvrda 20mm G (0.15mm)
+A,11,[70224A-1,C:\acad_linije\1000,R=180,s=1],3.5,[70224B-1,C:\acad_linije\1000,R=180,s=1],3.5,[70224A-1,C:\acad_linije\1000,R=180,s=1],11
+*70219D-1,7.2.19. Kosa obaloutvrda 20mm D (0.15mm) 
+A,11,[70224A-1,C:\acad_linije\1000,s=1],3.5,[70224B-1,C:\acad_linije\1000,s=1],3.5,[70224A-1,C:\acad_linije\1000,s=1],11
+*70220A-1,7.2.20. Okomita obaloutvrda od kamena ili betona - pristanište G 10mm (0.15mm) 
+A,6,[70224A-1,C:\acad_linije\1000,R=180,s=1],6
+*70220B-1,7.2.20. Okomita obaloutvrda od kamena ili betona - pristanište D 10mm (0.15mm) 
+A,6,[70224A-1,C:\acad_linije\1000,s=1],6
+*70220C-1,7.2.20. Okomita obaloutvrda od kamena ili betona - pristanište G 20mm (0.15mm) 
+A,11,[70224A-1,C:\acad_linije\1000,R=180,s=1],11
+*70220D-1,7.2.20. Okomita obaloutvrda od kamena ili betona - pristanište D 20mm (0.15mm) 
+A,11,[70224A-1,C:\acad_linije\1000,s=1],11
+;;
+;;8 RELJEF
+;;
+*80102A-1,8.1.2. Slojnice - pomoæne (0.15mm)
+A,2,-1
+*80102B-1,8.1.2. Slojnice - približne (0.15 ili 0,30mm)
+A,4,-2
+*80104A-1,8.1.4. Granica prestanka crtanja slojnica 2mm (0.30mm)
+A,0,-2
+*80104B-1,8.1.4. Granica prestanka crtanja slojnica 5mm (0.30mm)
+A,0,-5
+*80201-1,8.2.1. Vododerina/brazda/jaruga (prijelomnica) (0.15mm)
+A,2,-2
+*80202A-1,8.2.2. Vrtaèa/ponikva/udoljica/humak/brežuljak - oštri prijelaz G (0.15mm)
+A,0.75,[70201-1,C:\acad_linije\1000,Y=0.75,s=1.5],1.5,[70201-1,C:\acad_linije\1000,Y=0.25,s=0.5],0.75
+*80202B-1,8.2.2. Vrtaèa/ponikva/udoljica/humak/brežuljak - oštri prijelaz D (0.15mm)
+A,0.75,[70201-1,C:\acad_linije\1000,Y=-0.75,s=1.5],1.5,[70201-1,C:\acad_linije\1000,Y=-0.25,s=0.5],0.75
+*80202C-1,8.2.3. Vrtaèa/ponikva/udoljica/humak/brežuljak - blagi prijelaz (0.15mm)
+A,0,[70201-1,C:\acad_linije\1000,s=2.5],-1.5,[70201-1,C:\acad_linije\1000,s=0.5],-1.5
+*80203A-1,8.2.3. Prirodni pokos - do 2m visine /0,6mm G (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=0.3,s=0.6],0.5
+*80203B-1,8.2.3. Prirodni pokos - do 2m visine /0,6mm D (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=-0.3,s=0.6],0.5
+*80203C-1,8.2.3. Prirodni pokos - do 2m visine /2.0mm G (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=1,s=2],0.5
+*80203D-1,8.2.3. Prirodni pokos - do 2m visine /2.0mm D (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=-1,s=2],0.5
+*80203E-1,8.2.3. Prirodni pokos - viši od 2m bez donje linije /d=0.6mm G (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=0.3,s=0.6],2,[70201-1,C:\acad_linije\1000,y=0.15,s=0.3],0.5
+*80203F-1,8.2.3. Prirodni pokos - viši od 2m bez donje linije /d=0.6mm D (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=-0.3,s=0.6],2,[70201-1,C:\acad_linije\1000,y=-0.15,s=0.3],0.5
+*80203G-1,8.2.3. Prirodni pokos - viši od 2m bez donje linije /d=2.0mm G (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=1,s=2],2,[70201-1,C:\acad_linije\1000,y=0.5,s=1],0.5
+*80203H-1,8.2.3. Prirodni pokos - viši od 2m bez donje linije /d=2.0mm D (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=-1,s=2],2,[70201-1,C:\acad_linije\1000,y=-0.5,s=1],0.5
+*80203I-1,8.2.3. Prirodni pokos - viši od 2m bez donje linije /d=4.0mm G (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=2,s=4],2,[70201-1,C:\acad_linije\1000,y=1,s=2],0.5
+*80203J-1,8.2.3. Prirodni pokos - viši od 2m bez donje linije /d=4.0mm D (0,15mm)
+A,1.5,[70201-1,C:\acad_linije\1000,y=-2,s=4],2,[70201-1,C:\acad_linije\1000,y=-1,s=2],0.5
+*80204A-1,8.2.4. Strma stijena/litica G (0.15mm) 
+A,2,[80204-1,C:\acad_linije\1000,s=1],2
+*80204B-1,8.2.4. Strma stijena/litica D (0.15mm) 
+A,2,[80204-1,C:\acad_linije\1000,R=180,s=1],2
+*80205A-1,8.2.5. Okomiti i strmi prirodni pokos/obala/ klisura - viši od 2m G (0.15mm)
+A,1,[80204-1,C:\acad_linije\1000,s=1],1
+*80205B-1,8.2.5. Okomiti i strmi prirodni pokos/obala/ klisura - viši od 2m G (0.15mm)
+A,1,[80204-1,C:\acad_linije\1000,R=180,s=1],1
+*80211A-1,8.2.11. Greben /5mm (0.15mm) 
+A,2.5,[80204-1,C:\acad_linije\1000,R=180,Y=-0.3,s=1],5,[80204-1,C:\acad_linije\1000,Y=0.3,s=1],2.5
+*80211B-1,8.2.11. Greben /8mm (0.15mm) 
+A,4,[80204-1,C:\acad_linije\1000,R=180,Y=-0.3,s=1],8,[80204-1,C:\acad_linije\1000,Y=0.3,s=1],4
+;;
+;;9 GRANICE I GRANIÈNE OZNAKE
+;;
+*90103-1,9.1.3. Grad ili opæina (0.50mm)
+A,0,-1.5,7,-1.5
+*90104-1,9.1.4. Katastarska opæina (0.30mm)
+A,3.5,-1,0,-1,0,-1,0,-1,3.5
+*90202-1,9.2.2. Sporna granica kat.èestice (0.30mm)
+A,3,-1
+*90203-1,9.2.2. Granica vrste uporabe kat.èestica /KP (0.18mm)
+A,0,-0.6
+*90209-1,9.2.9. Linija-zamijenjeno (0.15mm sl, 0.20mm zgrade, 0.25 gran.kat.èestice)
+A,.6,-1.0

@@ -6,7 +6,7 @@ import pytest
 from pptx import Presentation
 from pptx.oxml.ns import qn
 
-from provjera.powerpoint.adapteri import auditorne, auditorne_excel, auditorne_word, predlozak
+from provjera.powerpoint.adapteri import auditorne, auditorne_cad, auditorne_excel, auditorne_word, predlozak
 from provjera.powerpoint.jezgra import predlozak as p
 
 
@@ -24,8 +24,8 @@ def prs_predloska(omjer):
     return _otvori(predlozak.izradi(omjer))
 
 
-@pytest.fixture(scope="module", params=[auditorne, auditorne_word, auditorne_excel],
-                ids=["vjezba_3", "vjezba_1", "vjezba_2"])
+@pytest.fixture(scope="module", params=[auditorne, auditorne_word, auditorne_excel, auditorne_cad],
+                ids=["vjezba_3", "vjezba_1", "vjezba_2", "vjezba_5"])
 def prs_auditornih(request, omjer):
     return _otvori(request.param.izradi(omjer))
 

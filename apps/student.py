@@ -30,16 +30,24 @@ from provjera.powerpoint.jezgra import profil as profil_powerpoint
 from provjera.powerpoint.jezgra.provjera import IzvjestajPowerPoint
 from provjera.powerpoint.jezgra.provjera import Stavka as StavkaPowerPoint
 from provjera.powerpoint.jezgra.provjera import provjeri as provjeri_powerpoint
+from provjera.cad.jezgra import podaci as podaci_cad
+from provjera.cad.jezgra import profil as profil_cad
+from provjera.cad.jezgra import zadatak as zadatak_cad
+from provjera.cad.jezgra.provjera import IzvjestajCad
+from provjera.cad.jezgra.provjera import provjeri as provjeri_cad
 
 MAPA_PROFILA = Path(__file__).resolve().parents[1] / "profili" / "word"
 MAPA_PROFILA_EXCEL = Path(__file__).resolve().parents[1] / "profili" / "excel"
 MAPA_PROFILA_POWERPOINT = Path(__file__).resolve().parents[1] / "profili" / "powerpoint"
+MAPA_PROFILA_CAD = Path(__file__).resolve().parents[1] / "profili" / "cad"
 # Excel i PowerPoint vježbe u izborniku imaju prefiks, da se id ne sudari s Word vježbom.
 PREFIKS_EXCEL = "excel:"
 PREFIKS_POWERPOINT = "powerpoint:"
+PREFIKS_CAD = "cad:"
 # Stanje vezano uz jednu provjeru; briše se pri promjeni Rbr. ili vježbe (FR-9).
 KLJUCEVI_PROVJERE = (
     "izvjestaj", "greska_provjere", "vrijeme_provjere", "izvjestaj_excel", "izvjestaj_powerpoint",
+    "izvjestaj_cad",
 )
 VREMENSKA_ZONA = ZoneInfo("Europe/Zagreb")
 # FR-11: redoslijed grupa nalaza u izvještaju.
@@ -344,6 +352,100 @@ def prikazi_stavku_powerpoint(stavka: StavkaPowerPoint) -> None:
             st.markdown(bez_markdowna(tekst))
 
 
+def prikazi_podatke_cad(odabrani: profil_cad.ProfilCad, broj: int) -> None:
+    """Osobni podaci Vježbe 5 za Rbr.: koordinate, konstrukcije i popis koordinata za preuzimanje."""
+    osobni = podaci_cad.izradi(broj, odabrani.podaci)
+    st.subheader(poruka("cad.podaci_naslov", rbr=broj))
+    st.write(poruka("cad.podaci_uputa"))
+    for odjeljak in zadatak_cad.odjeljci(osobni):
+        st.markdown(f"**{bez_markdowna(odjeljak.naslov)}**")
+        for tekst in odjeljak.tekst:
+            st.markdown(bez_markdowna(tekst))
+        if odjeljak.tablica:
+            zaglavlje, *retci = odjeljak.tablica
+            st.dataframe([dict(zip(zaglavlje, r)) for r in retci], hide_index=True)
+    naziv = f"Vjezba_5_koordinate_Rbr_{broj}.csv"
+    st.download_button(poruka("cad.preuzmi", naziv=naziv), data=zadatak_cad.koordinate_csv(osobni),
+                       file_name=naziv, mime="text/csv")
+
+
+def ucitaj_cad(odabrani: profil_cad.ProfilCad) -> None:
+    with st.form("rbr_obrazac"):
+        st.text_input(poruka("cad.oznaka_rbr"), key="rbr_unos", placeholder=poruka("rbr.primjer"))
+        st.form_submit_button(poruka("cad.potvrdi"), on_click=potvrdi_rbr)
+    broj = st.session_state.get("rbr")
+    if st.session_state.get("rbr_greska"):
+        st.error(poruka(st.session_state["rbr_greska"]), icon="❌")
+        return
+    if broj is None:
+        return
+    if broj > odabrani.podaci.najvise_rbr:
+        st.error(poruka("rbr.prevelik", rbr=broj, najveci=odabrani.podaci.najvise_rbr), icon="❌")
+        return
+    prikazi_podatke_cad(odabrani, broj)
+    st.divider()
+    st.write(poruka("cad.uputa"))
+    st.write(poruka("naziv.obrazac", obrazac=odabrani.naziv_datoteke.obrazac))
+    datoteka = st.file_uploader(
+        poruka("cad.oznaka"),
+        key=f"cad_{st.session_state.get('polje_ucitavanja', 0)}",
+        max_upload_size=odabrani.pravila.najveca_mb + 1,
+    )
+    if datoteka is not None:
+        for kljuc in KLJUCEVI_PROVJERE:
+            st.session_state.pop(kljuc, None)
+        try:
+            st.session_state["izvjestaj_cad"] = provjeri_cad(
+                datoteka.name, datoteka.getvalue(), odabrani, podaci_cad.izradi(broj, odabrani.podaci))
+        except MemoryError:
+            st.session_state["greska_provjere"] = "izvjestaj.preopterecenje"
+        except Exception:  # noqa: BLE001 — student nikad ne vidi traceback
+            st.session_state["greska_provjere"] = "izvjestaj.greska"
+        novo_polje_za_ucitavanje()
+        st.rerun()
+
+    if st.session_state.get("greska_provjere"):
+        st.error(poruka(st.session_state["greska_provjere"]), icon="❌")
+    elif st.session_state.get("izvjestaj_cad") is not None:
+        try:
+            prikazi_izvjestaj_cad(st.session_state["izvjestaj_cad"], odabrani)
+        except Exception:  # noqa: BLE001 — student nikad ne vidi traceback
+            st.error(poruka("izvjestaj.greska"), icon="❌")
+
+
+def prikazi_izvjestaj_cad(izvjestaj: IzvjestajCad, odabrani: profil_cad.ProfilCad) -> None:
+    if izvjestaj.odbijeno is not None:
+        st.error(poruka(f"cad.ulaz.{izvjestaj.odbijeno}", mb=odabrani.pravila.najveca_mb), icon="❌")
+        return
+    if izvjestaj.status is Status.PROSLO:
+        st.success(poruka("cad.spremno"), icon="✅")
+    elif izvjestaj.status is Status.NE_PROLAZI:
+        st.error(poruka("cad.nije_spremno"), icon="❌")
+    else:
+        st.warning(poruka("cad.neprovjerljivo"), icon="⚠️")
+    st.caption(poruka(
+        "powerpoint.sazetak",
+        proslo=izvjestaj.broj(Status.PROSLO),
+        ne_prolazi=izvjestaj.broj(Status.NE_PROLAZI),
+        neprovjerljivo=izvjestaj.broj(Status.NEPROVJERLJIVO),
+        upozorenja=len(izvjestaj.upozorenja),
+    ))
+    grupe = (
+        (poruka("izvjestaj.grupa.NE_PROLAZI"),
+         [s for s in izvjestaj.obavezne if s.status is Status.NE_PROLAZI]),
+        (poruka("izvjestaj.grupa.NEPROVJERLJIVO"),
+         [s for s in izvjestaj.obavezne if s.status is Status.NEPROVJERLJIVO]),
+        (poruka("powerpoint.grupa.upozorenja"), list(izvjestaj.upozorenja)),
+        (poruka("izvjestaj.grupa.PROSLO"),
+         [s for s in izvjestaj.stavke if s.status is Status.PROSLO]),
+    )
+    for naslov, grupa in grupe:
+        if grupa:
+            st.subheader(naslov)
+            for stavka in grupa:
+                prikazi_stavku_powerpoint(stavka)
+
+
 def _objavljeni_profili(mapa: Path, modul) -> tuple[list, int]:
     """Objavljeni Excel ili PowerPoint profili i broj neispravnih (mapa smije i ne postojati)."""
     profili, neispravnih, ids = [], 0, set()
@@ -383,16 +485,18 @@ profili, neispravnih = profil.objavljeni(
 profili_excel, neispravnih_excel = _objavljeni_profili(MAPA_PROFILA_EXCEL, profil_excel)
 profili_powerpoint, neispravnih_powerpoint = _objavljeni_profili(
     MAPA_PROFILA_POWERPOINT, profil_powerpoint)
-if not profili and not profili_excel and not profili_powerpoint:
+profili_cad, neispravnih_cad = _objavljeni_profili(MAPA_PROFILA_CAD, profil_cad)
+if not profili and not profili_excel and not profili_powerpoint and not profili_cad:
     st.warning(poruka("profil.nedostupno"))
     st.stop()
-if neispravnih or neispravnih_excel or neispravnih_powerpoint:
+if neispravnih or neispravnih_excel or neispravnih_powerpoint or neispravnih_cad:
     st.warning(poruka("profil.djelomicno_nedostupno"))
 
-po_id: dict[str, profil.Profil | profil_excel.ProfilExcel | profil_powerpoint.ProfilPowerPoint] = {
-    p.vjezba.id: p for p in profili}
+po_id: dict[str, profil.Profil | profil_excel.ProfilExcel | profil_powerpoint.ProfilPowerPoint
+            | profil_cad.ProfilCad] = {p.vjezba.id: p for p in profili}
 po_id |= {PREFIKS_EXCEL + p.vjezba.id: p for p in profili_excel}
 po_id |= {PREFIKS_POWERPOINT + p.vjezba.id: p for p in profili_powerpoint}
+po_id |= {PREFIKS_CAD + p.vjezba.id: p for p in profili_cad}
 id_vjezbe = st.selectbox(
     poruka("vjezba.odabir"),
     list(po_id),
@@ -408,6 +512,10 @@ if isinstance(odabrani, profil_excel.ProfilExcel):
 
 if isinstance(odabrani, profil_powerpoint.ProfilPowerPoint):
     ucitaj_powerpoint(odabrani)
+    st.stop()
+
+if isinstance(odabrani, profil_cad.ProfilCad):
+    ucitaj_cad(odabrani)
     st.stop()
 
 if odabrani.fotografija is not None:

@@ -1,0 +1,30 @@
+# Profil CAD vježbe 5: kopija katastarskog plana prema modelu podataka DKP.
+# Bez osobnih podataka: koordinate se izračunavaju iz Rbr. i sjemena.
+
+[vjezba]
+id = "vjezba_5"
+naziv = "Vježba 5 – Kopija katastarskog plana (CAD)"
+# Postavi na true kad vježbu objaviš studentima.
+objavljeno = false
+
+[naziv_datoteke]
+sufiks = "_GiG_OG_Vjezba_5"
+nastavak = ".dxf"
+
+[podaci]
+# Promjena sjemena daje svim studentima nove koordinate (npr. nova akademska godina).
+sjeme = 20261213
+najvise_rbr = 150
+# Fiktivna katastarska općina za vježbu (u zaglavlju kopije plana).
+katastarska_opcina = "SJEVER"
+mbr = "999999"
+mjerilo = 500
+izvorno_mjerilo = 1000
+mjesto = "Varaždin"
+
+[pravila]
+tolerancija_m = 0.01
+# AutoCAD 2000 DXF (TS za DKP i DGE); "" prihvaća bilo koju verziju.
+dxf_verzija = "AC1015"
+ctb = "G-DGE.ctb"
+najveca_mb = 15

@@ -3,10 +3,11 @@
 Alat za provjeru vježbi kolegija *Osnove geoinformatike*: tehničko oblikovanje Word
 zadaća i formule u Excel trigonometrijskim obrascima.
 
-- `apps/student.py`: javna web provjera za studente (Streamlit Community Cloud). Jedan link, a u izborniku su Word, Excel i PowerPoint vježbe (`profili/word/`, `profili/excel/`, `profili/powerpoint/`).
+- `apps/student.py`: javna web provjera za studente (Streamlit Community Cloud). Jedan link, a u izborniku su Word, Excel, PowerPoint i CAD vježbe (`profili/word/`, `profili/excel/`, `profili/powerpoint/`, `profili/cad/`).
 - `apps/nastavnik.py`: lokalna aplikacija za nastavnika (priprema Word vježbe, batch provjera; skupna provjera Excel i PowerPoint vježbi).
 - `python -m provjera.excel`: izrada Excel predložaka i provjera predaja (naredbeni redak).
 - `python -m provjera.powerpoint`: PowerPoint predložak vježbe 3, prezentacija auditornih vježbi i provjera predaja.
+- `python -m provjera.cad`: CAD vježba 5 (kopija katastarskog plana): predložak, zadaća, tablica podataka, rješenje i provjera DXF predaja.
 
 ## Struktura
 
@@ -18,8 +19,10 @@ zadaća i formule u Excel trigonometrijskim obrascima.
 | `provjera/excel/adapteri/` | izrada predloška (openpyxl), skupna provjera i zbirni izvještaj |
 | `provjera/powerpoint/jezgra/` | čitač .pptx (bez python-pptx), obilježja predloška, profil, provjera |
 | `provjera/powerpoint/adapteri/` | izrada predloška i auditornih vježbi (python-pptx), skupna provjera i zbirni izvještaj |
-| `profili/word/`, `profili/excel/`, `profili/powerpoint/` | profili vježbi (TOML) |
-| `tests/word/`, `tests/excel/`, `tests/powerpoint/`, `tests/zajednicko/` | testovi; `tests/test_arhitektura.py` čuva granice paketa |
+| `provjera/cad/jezgra/` | osobni podaci po Rbr., slojevi DKP, profil i provjera DXF-a (ezdxf) |
+| `provjera/cad/adapteri/` | predložak DXF (+ DWG/DWT preko ODA File Convertera), rješenje, pregled ispisa, materijali, skupna provjera |
+| `profili/word/`, `profili/excel/`, `profili/powerpoint/`, `profili/cad/` | profili vježbi (TOML) |
+| `tests/word/`, `tests/excel/`, `tests/powerpoint/`, `tests/cad/`, `tests/zajednicko/` | testovi; `tests/test_arhitektura.py` čuva granice paketa |
 
 ## Pokretanje
 
@@ -112,6 +115,32 @@ izobličenje, opisi, dodijeljena fotografija) i tablice (opisi, vrijednosti prem
 uv run python -m provjera.word vjezba-4 izlaz/ --popis isvu.xlsx
 uv run python -m provjera.powerpoint auditorne-irfanview izlaz/ --omjer 16:9
 ```
+
+## CAD vježba 5 (kopija katastarskog plana – DKP)
+
+Student prema modelu podataka DKP (TS za izradu DKP i DGE v3.0) crta dvije katastarske čestice,
+dvije zgrade (jednu konstrukcijom, drugu polarnim koordinatama), strukturne linije (4_sl_11, 4_sl_12),
+detaljne točke i točke geodetske osnove te izrađuje layout „KKP” (A4, 1:500, G-DGE.ctb) s logom
+Sveučilišta Sjever. Predaje AutoCAD 2000 DXF (provjera u web aplikaciji) i PDF ispis (ručni pregled).
+Koordinate (HTRS96/TM) ovise o Rbr. i sjemenu (`[podaci] sjeme` u `profili/cad/vjezba_5.toml`); student
+ih vidi u web provjeri nakon unosa Rbr. Predložak ima slojeve DKP, tipove linija iz Zbirke (1000.lin),
+blokove kc, zg, kb, rb_z, uporaba, tocke, 10301-1 i sjever1; slojeve 4_sl_11, 4_sl_12, plot_pmp
+(tip linije 10406-1, 0,30 mm, bez ispisa) i plot_kkp_hatch_150/215 (paleta boja 1000.acb) student
+izrađuje sam. Resursi Zbirke i G-DGE.ctb su u `provjera/cad/resursi/`.
+
+```bash
+# paket predloška (+ zip), zadaća, tablica osobnih podataka i nastavničko rješenje (DXF, pregled PDF/PNG)
+uv run python -m provjera.cad materijali samples/cad/nastava --popis isvu.xlsx --primjer 1
+# prezentacija auditornih vježbi 5
+uv run python -m provjera.powerpoint auditorne-cad samples/cad/nastava --omjer 16:9
+# skupna provjera predaja (Rbr. iz ISVU popisa) ili jedne datoteke
+uv run python -m provjera.cad provjeri predaje/ --popis isvu.xlsx --izvjestaj zbirno.xlsx
+uv run python -m provjera.cad provjeri Ana_Horvat_GiG_OG_Vjezba_5.dxf --rbr 17
+```
+
+DWG i DWT predložak nastaju samo ako je instaliran besplatni ODA File Converter (ili je zadana
+varijabla `ODA_FILE_CONVERTER`). AutoCAD 2000 DXF nema True Color, pa provjera boje iz palete
+(150/215) prihvaća i najbliži ACI (252/254).
 
 
 Stvarni podaci (ISVU izvozi, studentski radovi, mapa `samples/`) nikad ne ulaze u repozitorij. To osigurava `.gitignore`, a provjerava test `tests/test_arhitektura.py`. U `tests/` smiju biti samo sintetski podaci.

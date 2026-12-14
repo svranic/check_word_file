@@ -5,6 +5,7 @@
     uv run python -m provjera.powerpoint auditorne-word izlaz/ --omjer 16:9
     uv run python -m provjera.powerpoint auditorne-excel izlaz/ --omjer 16:9
     uv run python -m provjera.powerpoint auditorne-irfanview izlaz/ --omjer 16:9
+    uv run python -m provjera.powerpoint auditorne-cad izlaz/ --omjer 16:9
     uv run python -m provjera.powerpoint provjeri profili/powerpoint/vjezba_3.toml predaje/ \
         --popis isvu.xlsx --izvjestaj zbirno.xlsx
 
@@ -19,6 +20,7 @@ from pathlib import Path
 
 from provjera.powerpoint.adapteri import (
     auditorne,
+    auditorne_cad,
     auditorne_excel,
     auditorne_irfanview,
     auditorne_word,
@@ -34,6 +36,7 @@ NAZIVI = {
     "auditorne-word": ("GiG_OG_Vjezba_1_auditorne_vjezbe", auditorne_word.izradi),
     "auditorne-excel": ("GiG_OG_Vjezba_2_auditorne_vjezbe", auditorne_excel.izradi),
     "auditorne-irfanview": ("GiG_OG_Vjezba_4_auditorne_vjezbe", auditorne_irfanview.izradi),
+    "auditorne-cad": ("GiG_OG_Vjezba_5_auditorne_vjezbe", auditorne_cad.izradi),
 }
 
 
@@ -87,7 +90,8 @@ def main(argv: list[str] | None = None) -> int:
                            ("auditorne", "izradi prezentaciju auditornih vježbi 3 (PowerPoint)"),
                            ("auditorne-word", "izradi prezentaciju auditornih vježbi 1 (Word)"),
                            ("auditorne-excel", "izradi prezentaciju auditornih vježbi 2 (Excel)"),
-                           ("auditorne-irfanview", "izradi prezentaciju auditornih vježbi 4 (IrfanView)")):
+                           ("auditorne-irfanview", "izradi prezentaciju auditornih vježbi 4 (IrfanView)"),
+                           ("auditorne-cad", "izradi prezentaciju auditornih vježbi 5 (CAD)")):
         p = pod.add_parser(naredba, help=pomoc)
         p.add_argument("izlaz", type=Path, help="izlazna mapa")
         p.add_argument("--omjer", choices=OMJERI, help="samo jedan omjer slajda")

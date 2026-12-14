@@ -128,6 +128,33 @@ KATALOG: Mapping[str, str] = MappingProxyType(
             "Datoteka je oštećena ili nije ispravna PowerPoint prezentacija. Otvori je u PowerPointu "
             "i ponovno je spremi kao .pptx."
         ),
+        "cad.oznaka_rbr": "Tvoj redni broj (Rbr.) s popisa studenata",
+        "cad.potvrdi": "Prikaži moje podatke",
+        "cad.podaci_naslov": "Tvoji podaci za kopiju katastarskog plana (Rbr. {rbr})",
+        "cad.podaci_uputa": (
+            "Crtaj točno po ovim podacima: provjera uspoređuje tvoj crtež s njima (tolerancija 1 cm). "
+            "Koordinate su HTRS96/TM; u AutoCAD-u upisuješ X = E, Y = N."
+        ),
+        "cad.preuzmi": "Preuzmi popis koordinata ({naziv})",
+        "cad.uputa": (
+            "Učitaj svoj crtež spremljen kao AutoCAD 2000 DXF. Provjera prolazi kad su sve obavezne "
+            "stavke ispunjene; preporuke (⚠) ne ruše provjeru, ali ih je dobro ispraviti. PDF ispis se "
+            "ne provjerava ovdje – predaj ga uz DXF."
+        ),
+        "cad.oznaka": "Učitaj svoj crtež (.dxf)",
+        "cad.spremno": "Sve obavezne provjere su prošle. Crtež je spreman za predaju (uz PDF ispis).",
+        "cad.nije_spremno": "Crtež nije spreman za predaju: ispravi stavke označene s ✗.",
+        "cad.neprovjerljivo": "Neke stavke nije moguće provjeriti (označene s ?).",
+        "cad.ulaz.prazna": "Datoteka je prazna (0 bajtova). Spremi crtež ponovno i učitaj ga.",
+        "cad.ulaz.neispravan_format": (
+            "Prihvaća se samo DXF. U AutoCAD-u odaberi Spremi kao (Save As) → "
+            "„AutoCAD 2000/LT2000 DXF (*.dxf)” i učitaj .dxf datoteku (ne .dwg)."
+        ),
+        "cad.ulaz.prevelika": "Datoteka je veća od {mb} MB. Obriši suvišne objekte (PURGE) i spremi ponovno.",
+        "cad.ulaz.ostecena": (
+            "Datoteku nije moguće pročitati kao DXF. Otvori crtež u AutoCAD-u, pokreni AUDIT i "
+            "ponovno ga spremi kao AutoCAD 2000 DXF."
+        ),
         "nastavnik.naslov": "Provjera Word dokumenata – nastavnik",
         "nastavnik.mapa": "Podatkovna mapa (popisi studenata i izdani podaci)",
         "nastavnik.mapa_pomoc": (

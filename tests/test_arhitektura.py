@@ -22,6 +22,8 @@ CISTI_PAKETI = {
     KORIJEN / "provjera" / "zajednicko": {"provjera.word", "provjera.excel"},
     KORIJEN / "provjera" / "powerpoint" / "jezgra": {
         "provjera.word", "provjera.excel", "provjera.powerpoint.adapteri", "pptx", "lxml"},
+    KORIJEN / "provjera" / "cad" / "jezgra": {
+        "provjera.word", "provjera.excel", "provjera.powerpoint", "provjera.cad.adapteri"},
 }
 
 ZABRANJENI_UVOZI_JEZGRE = {
@@ -169,6 +171,7 @@ def test_graf_uvoza_hvata_zabranjen_modul(tmp_path):
 PISACI_DOCX = {
     KORIJEN / "provjera" / "word" / "adapteri" / "predlozak_izvjesca.py",
     KORIJEN / "provjera" / "word" / "adapteri" / "vjezba_4.py",
+    KORIJEN / "provjera" / "cad" / "adapteri" / "materijali.py",
 }
 
 

@@ -15,6 +15,8 @@ dependencies = [
     "python-pptx==1.0.2",
     # Osobne fotografije Vježbe 4 (izrada, otisak, veličina umetnutih slika).
     "pillow==12.3.0",
+    # DXF Vježbe 5 (CAD): izrada predloška i provjera predaja.
+    "ezdxf==1.4.5",
 ]
 
 [dependency-groups]
