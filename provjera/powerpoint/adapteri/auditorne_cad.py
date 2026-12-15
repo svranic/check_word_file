@@ -687,6 +687,7 @@ def _dxf(prs, W) -> None:
         "Tekstni razmjenski format (TS)",
         "Boje iz palete → najbliži ACI (252/254)",
         "Provjera DXF-a u web aplikaciji",
+        "Predaja: ZIP s DXF-om i PDF-om",
     ], naslov="Predaja")
 
 
@@ -695,7 +696,8 @@ def _dxf(prs, W) -> None:
 
 def _zadatak(prs, W, slike) -> None:
     s = _slajd(prs, p.SAMO_NASLOV, "Zadatak: kopija katastarskog plana", biljeske=(
-        "Svaki student ima svoje koordinate (Rbr.). Predaju se DXF i PDF."))
+        "Svaki student ima svoje koordinate (Rbr.). Predaje se ZIP Ime_Prezime_GiG_OG_Vjezba_5.zip s DXF-om i "
+        "PDF-om; nastavnik u PDF-u provjerava zaglavlje (ime, JMBAG, k.o., MBR, DL) i crne linije prema CTB-u."))
     lw = (W - 2 * X0) * 0.55
     brojke = [("2", "katastarske čestice"), ("2", "zgrade"), ("2", "strukturne linije"), ("8", "geodetskih točaka")]
     for i, (okv, (broj, opis)) in enumerate(zip(_mreza(4, 2, X0, Y0, lw, 2.6), brojke, strict=True)):
@@ -707,7 +709,7 @@ def _zadatak(prs, W, slike) -> None:
     _popis(s, X0, Y0 + 2.9, lw, Y1 - Y0 - 2.9, [
         "Predložak: slojevi DKP, blokovi, layout KKP",
         "Osobni podaci: web provjera → Vježba 5 → Rbr.",
-        "Predaja: DXF (AutoCAD 2000) i PDF ispis",
+        "Predaja: ZIP s DXF-om (AutoCAD 2000) i PDF-om",
     ], ime="Zadatak opis", sz=18)
     _slika(s, slike["kkp"], X0 + lw + 0.3, Y0 - 0.1, W - 2 * X0 - lw - 0.3, Y1 - Y0 + 0.1, "Primjer kopije plana")
 
@@ -746,7 +748,7 @@ _KORACI = [
     [("Layout KKP", "viewport: PAN, 1:500, Display locked; zaglavlje"),
      ("Page Setup", "DWG To PDF.pc3, A4, 1:1, G-DGE.ctb"),
      ("PDF", "PLOT → Ime_Prezime_GiG_OG_Vjezba_5.pdf"),
-     ("DXF i predaja", "SAVEAS AutoCAD 2000 DXF → web provjera → predaja DXF i PDF")],
+     ("DXF i predaja", "SAVEAS AutoCAD 2000 DXF → web provjera → ZIP (DXF + PDF) → predaja")],
 ]
 
 

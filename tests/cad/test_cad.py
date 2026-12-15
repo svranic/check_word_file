@@ -10,10 +10,10 @@ import pytest
 from openpyxl import load_workbook
 from streamlit.testing.v1 import AppTest
 
-from provjera.cad.adapteri import materijali, predlozak, pregled, rjesenje, skupno
+from provjera.cad.adapteri import citac_pdf, materijali, predlozak, pregled, rjesenje, skupno
 from provjera.cad.jezgra import podaci as pd
 from provjera.cad.jezgra import profil as profil_modul
-from provjera.cad.jezgra import slojevi, zadatak
+from provjera.cad.jezgra import ispis, slojevi, zadatak
 from provjera.cad.jezgra.provjera import provjeri, tekst
 from provjera.word.jezgra.poruke import poruka
 from provjera.zajednicko.status import Status
@@ -350,11 +350,138 @@ def test_skupna_provjera(tmp_path):
     po_imenu = {p.putanja.name: p for p in predaje}
     assert po_imenu[NAZIV].izvjestaj.status is Status.PROSLO
     assert po_imenu["Marko_Maric_GiG_OG_Vjezba_5.dxf"].izvjestaj.status is Status.NE_PROLAZI
-    assert po_imenu["Nepoznat_Student_GiG_OG_Vjezba_5.dxf"].izvjestaj is None
+    nepoznat = po_imenu["Nepoznat_Student_GiG_OG_Vjezba_5.dxf"].izvjestaj
+    assert nepoznat.status is Status.NEPROVJERLJIVO and _stavka(nepoznat, "rbr")
     assert len(skupno.iste_datoteke(predaje)) == 1
     knjiga = load_workbook(io.BytesIO(skupno.zbirni_izvjestaj(predaje)))
     assert knjiga.sheetnames == ["Pregled", "Detalji", "Iste datoteke"]
     assert "PROŠLO" in skupno.tekst_izvjestaja(po_imenu[NAZIV])
+
+
+# --- ZIP predaja i PDF ispis (nastavnik) -----------------------------------------------------------
+
+OSOBA = ispis.PodaciStudenta("Ana", "Horvat", "0123456789")
+STUDENTI = [skupno.Student(RBR, "Ana", "Horvat", "0123456789")]
+OSNOVA = "Ana_Horvat_GiG_OG_Vjezba_5"
+
+
+@cache
+def _pdf(rbr: int = RBR, ctb: bool = True, pmp: bool = False) -> bytes:
+    doc = rjesenje.izradi_dokument(_podaci(rbr), "Ana Horvat", "0123456789")
+    if not ctb:  # ispis bez CTB-a: boje objekata, iste debljine
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(pregled, "ctb", lambda: {aci: (None, 0.25) for aci in range(1, 256)})
+        monkey.setattr(slojevi, "SVI", {})
+        try:
+            return pregled.layout_pdf(doc)
+        finally:
+            monkey.undo()
+    if pmp:
+        doc.layers.get("plot_pmp").dxf.plot = 1
+    return pregled.layout_pdf(doc)
+
+
+def _neprolazi_pdf(sadrzaj: bytes, osoba=OSOBA, rbr: int = RBR) -> set[str]:
+    stavke = ispis.provjeri_ispis(f"{OSNOVA}.pdf", citac_pdf.procitaj(sadrzaj), PROFIL, _podaci(rbr), osoba)
+    return {s.kljuc for s in stavke if s.status is not Status.PROSLO}
+
+
+def test_vektorski_ispis_rjesenja_prolazi_provjeru_pdf():
+    s = citac_pdf.procitaj(_pdf())
+    assert s.stranice == 1 and round(s.sirina_mm) == 210 and round(s.visina_mm) == 297
+    assert "Horvat" in s.tekst and "0123456789" in s.tekst
+    assert _neprolazi_pdf(_pdf()) == set()
+
+
+def test_pdf_drugog_studenta_ne_prolazi_zaglavlje():
+    assert "pdf_zaglavlje" in _neprolazi_pdf(_pdf(), ispis.PodaciStudenta("Marko", "Marić", "999"))
+    assert "pdf_zaglavlje" in _neprolazi_pdf(_pdf(5), rbr=RBR)  # drugi detaljni list
+
+
+def test_pdf_bez_ctb_ima_linije_u_boji():
+    stavke = {s.kljuc: s for s in ispis.provjeri_ispis(
+        f"{OSNOVA}.pdf", citac_pdf.procitaj(_pdf(ctb=False)), PROFIL, _podaci(), OSOBA)}
+    assert stavke["pdf_boje"].status is Status.NE_PROLAZI
+    assert "G-DGE.ctb" in " ".join(stavke["pdf_boje"].poruke)
+    assert stavke["pdf_debljine"].status is not Status.PROSLO
+
+
+def test_pdf_s_ispisanim_slojem_pmp():
+    stavka = next(s for s in ispis.provjeri_ispis(f"{OSNOVA}.pdf", citac_pdf.procitaj(_pdf(pmp=True)),
+                                                  PROFIL, _podaci(), OSOBA) if s.kljuc == "pdf_boje")
+    assert any("plot_pmp" in poruka for poruka in stavka.poruke)
+
+
+def test_rasterski_pdf_je_neprovjerljiv():
+    slika = pregled.pdf(pregled.layout_png(_doc(), dpi=40), 40)
+    stavke = {s.kljuc: s for s in ispis.provjeri_ispis(f"{OSNOVA}.pdf", citac_pdf.procitaj(slika), PROFIL,
+                                                       _podaci(), OSOBA)}
+    assert stavke["pdf_boje"].status is Status.NEPROVJERLJIVO
+    assert stavke["pdf_zaglavlje"].status is Status.NEPROVJERLJIVO
+    assert stavke["pdf_format"].status is Status.PROSLO
+
+
+def test_neispravan_pdf_i_naziv():
+    stavke = {s.kljuc: s for s in ispis.provjeri_ispis("ispis.pdf", citac_pdf.procitaj(b"%PDF-1.4 smece"),
+                                                       PROFIL, _podaci(), OSOBA)}
+    assert stavke["pdf_naziv"].status is Status.NE_PROLAZI
+    assert stavke["pdf_format"].status is Status.NE_PROLAZI
+
+
+def _zip(datoteke: dict[str, bytes]) -> bytes:
+    izlaz = io.BytesIO()
+    with zipfile.ZipFile(izlaz, "w") as z:
+        for ime, sadrzaj in datoteke.items():
+            z.writestr(ime, sadrzaj)
+    return izlaz.getvalue()
+
+
+def test_zip_predaja_prolazi(tmp_path):
+    (tmp_path / f"{OSNOVA}.zip").write_bytes(materijali.predaja_zip(OSNOVA, _rjesenje(), _pdf()))
+    predaja = skupno.provjeri_mapu(tmp_path, PROFIL, STUDENTI)[0]
+    iz = predaja.izvjestaj
+    assert iz.status is Status.PROSLO, skupno.tekst_izvjestaja(predaja)
+    assert {"zip_naziv", "zip_sadrzaj", "medje", "pdf_zaglavlje", "pdf_boje"} <= {s.kljuc for s in iz.stavke}
+    assert predaja.sha256_pdf
+
+
+def test_zip_bez_pdf_s_dwg_i_viskom():
+    sadrzaj = _zip({f"mapa/{OSNOVA}.dwg": b"AC1032", f"{OSNOVA}.dxf": _rjesenje(), "biljeske.txt": b"x",
+                    "__MACOSX/._a": b""})
+    iz, _, otisak_pdf = skupno.provjeri_zip("ana.zip", sadrzaj, PROFIL, STUDENTI[0], RBR)
+    neprolazi = {s.kljuc for s in iz.stavke if s.status is not Status.PROSLO}
+    assert {"zip_naziv", "zip_sadrzaj", "zip_visak"} <= neprolazi and otisak_pdf == ""
+    assert "medje" not in neprolazi  # DXF je provjeren
+    sadrzaj = _zip({f"{OSNOVA}.dwg": b"AC1032", f"{OSNOVA}.pdf": _pdf()})
+    iz, _, _ = skupno.provjeri_zip(f"{OSNOVA}.zip", sadrzaj, PROFIL, STUDENTI[0], RBR)
+    assert any("DWG" in p for p in _stavka(iz, "zip_sadrzaj").poruke)
+
+
+def test_zip_ostecen_ili_prevelik():
+    iz, _, _ = skupno.provjeri_zip(f"{OSNOVA}.zip", b"PK\x03\x04smece", PROFIL, None, RBR)
+    assert iz.odbijeno is RazlogOdbijanja.OSTECENA
+    velik = _zip({f"{OSNOVA}.dxf": b"0" * (3 * PROFIL.pravila.najveca_mb * 1024 * 1024 + 1)})
+    iz, _, _ = skupno.provjeri_zip(f"{OSNOVA}.zip", velik, PROFIL, None, RBR)
+    assert iz.odbijeno is RazlogOdbijanja.ZIP_BOMBA
+
+
+def test_zip_bez_popisa_je_neprovjerljiv_a_iste_datoteke_se_otkrivaju(tmp_path):
+    zip_sadrzaj = materijali.predaja_zip(OSNOVA, _rjesenje(), _pdf())
+    (tmp_path / f"{OSNOVA}.zip").write_bytes(zip_sadrzaj)
+    (tmp_path / "Marko_Maric_GiG_OG_Vjezba_5.zip").write_bytes(zip_sadrzaj)
+    predaje = skupno.provjeri_mapu(tmp_path, PROFIL)
+    assert all(p.izvjestaj.status is Status.NEPROVJERLJIVO for p in predaje)
+    assert len(skupno.iste_datoteke(predaje)) == 1 and len(skupno.isti_pdf(predaje)) == 1
+    ws = load_workbook(io.BytesIO(skupno.zbirni_izvjestaj(predaje)))["Iste datoteke"]
+    assert {ws.cell(r, 2).value for r in range(2, ws.max_row + 1)} == {"DXF", "PDF"}
+
+
+def test_materijali_daju_primjer_zip_predaje(tmp_path, monkeypatch):
+    monkeypatch.setattr("provjera.cad.adapteri.dwg.pretvarac", lambda: None)
+    materijali.izradi_sve(PROFIL, tmp_path, [materijali.Student(RBR, "Ana", "Horvat", "0123456789")], RBR)
+    primjer = tmp_path / "rjesenje" / f"{OSNOVA}.zip"
+    predaja = skupno.provjeri_datoteku(primjer, PROFIL, STUDENTI)
+    assert predaja.izvjestaj.status is Status.PROSLO, skupno.tekst_izvjestaja(predaja)
 
 
 # --- studentska aplikacija ---------------------------------------------------------------------------

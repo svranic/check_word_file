@@ -8,7 +8,8 @@ U ``izlaz/`` nastaju:
   Converter), logo, G-DGE.ctb, 1000.lin, 1000.shx, 1000.acb; isto i kao ``GiG_OG_Vjezba_5_predlozak.zip``,
 * ``GiG_OG_Vjezba_5_Zadaca.docx`` – opis zadaće (isti za sve) s primjerom osobnih podataka,
 * ``GiG_OG_Vjezba_5_tablica_podataka.xlsx`` – osobni podaci svih studenata (samo za nastavnika),
-* ``rjesenje/`` – nastavničko rješenje za primjer Rbr. (DXF, pregled ispisa PDF/PNG).
+* ``rjesenje/`` – nastavničko rješenje za primjer Rbr. (DXF, vektorski ispis PDF, pregled PNG) i primjer
+  ispravne predaje ``Ime_Prezime_GiG_OG_Vjezba_5.zip`` (DXF + PDF) za nastavničku provjeru.
 """
 
 import io
@@ -29,7 +30,7 @@ from provjera.cad.adapteri import dwg, predlozak, pregled, rjesenje
 from provjera.cad.jezgra import podaci as podaci_modul
 from provjera.cad.jezgra import slojevi, zadatak
 from provjera.cad.jezgra.profil import ProfilCad
-from provjera.zajednicko import geodezija
+from provjera.zajednicko import geodezija, naziv
 
 NAZIV = "GiG_OG_Vjezba_5"
 POVEZNICA = "https://provjera-word.streamlit.app/"
@@ -46,14 +47,15 @@ class Student:
 # (br., zadatak, naredbe AutoCAD-a)
 KORACI: tuple[tuple[str, str, str], ...] = (
     ("1", "Priprema: raspakiraj paket predloška u jednu mapu. G-DGE.ctb kopiraj u mapu stilova ispisa, "
-          "mapu s 1000.acb dodaj u Color Book Locations, a mapu s 1000.shx u Support File Search Path.",
+          "mapu s 1000.acb dodaj u Color Book Locations, a mapu s 1000.shx u Support File Search Path "
+          "(detaljno: upute A i D niže).",
      "STYLESMANAGER, OPTIONS → Files"),
     ("2", "Otvori predložak (.dwt) i odmah spremi crtež kao Ime_Prezime_GiG_OG_Vjezba_5.dwg.",
      "NEW (odaberi .dwt), SAVEAS"),
     ("3", "U web provjeri odaberi Vježbu 5, upiši svoj Rbr. i preuzmi svoje podatke.", "–"),
     ("4", "Izradi slojeve 4_sl_11 i 4_sl_12 (boja 8), plot_kkp_hatch_150 i plot_kkp_hatch_215 (Color Books → "
           "1000 → 1000-2 i 1000-3) i plot_pmp (boja 155, tip linije 10406-1 iz 1000.lin, debljina 0,30 mm, "
-          "ispis isključen).", "LAYER, LINETYPE → Load"),
+          "ispis isključen) – detaljno: upute B i C niže.", "LAYER, LINETYPE → Load"),
     ("5", "Umetni detaljne točke 1–6: blok tocke na sloju 8_tocke, mjerilo 0,5, točka umetanja upisom koordinata "
           "(E,N), atribut TOCKA = broj točke.", "INSERT, ATTDIA"),
     ("6", "Nacrtaj međe obiju čestica na sloju 1_kc_medja (zajedničku među 2–5 samo jednom).",
@@ -74,8 +76,9 @@ KORACI: tuple[tuple[str, str, str], ...] = (
            "ispuni zaglavlje (tekst u [zagradama]).", "MSPACE, PAN, Viewport Scale, Display locked, TEXTEDIT"),
     ("15", "Page Setup: DWG To PDF.pc3, ISO full bleed A4, Plot style table G-DGE.ctb, mjerilo 1:1, područje Layout. "
            "Ispiši PDF Ime_Prezime_GiG_OG_Vjezba_5.pdf.", "PAGESETUP, PLOT"),
-    ("16", "Spremi crtež kao AutoCAD 2000 DXF (Ime_Prezime_GiG_OG_Vjezba_5.dxf), provjeri ga u web provjeri i predaj "
-           "DXF i PDF.", "SAVEAS → AutoCAD 2000/LT2000 DXF"),
+    ("16", "Spremi crtež kao AutoCAD 2000 DXF (Ime_Prezime_GiG_OG_Vjezba_5.dxf) i provjeri ga u web provjeri. "
+           "DXF i PDF spakiraj u Ime_Prezime_GiG_OG_Vjezba_5.zip i predaj ZIP.",
+     "SAVEAS → AutoCAD 2000/LT2000 DXF; Windows: Send to → Compressed (zipped) folder"),
 )
 
 
@@ -96,6 +99,15 @@ def paket_predloska(mapa: Path) -> list[Path]:
         dwt.write_bytes(dwg_datoteka.read_bytes())
         putanje += [dwg_datoteka, dwt]
     return putanje
+
+
+def predaja_zip(osnova: str, dxf: bytes, pdf: bytes) -> bytes:
+    """ZIP predaje studenta: ``osnova.dxf`` i ``osnova.pdf`` (osnova = Ime_Prezime_GiG_OG_Vjezba_5)."""
+    izlaz = io.BytesIO()
+    with zipfile.ZipFile(izlaz, "w", zipfile.ZIP_DEFLATED) as arhiva:
+        arhiva.writestr(f"{osnova}.dxf", dxf)
+        arhiva.writestr(f"{osnova}.pdf", pdf)
+    return izlaz.getvalue()
 
 
 def zip_predloska(putanje: Sequence[Path]) -> bytes:
@@ -122,6 +134,102 @@ def _tablica(d, retci: Sequence[Sequence[str]], sirine_cm: Sequence[float], sz: 
             run.font.size = Pt(sz)
             run.bold = r == 0
     d.add_paragraph()
+
+
+# (podnaslov, uvod, koraci, napomene) – detaljne upute za resurse predloška (AutoCAD)
+UPUTE_RESURSA: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...] = (
+    ("A. Priprema mape s resursima (jednom, prije crtanja)",
+     "Sve datoteke iz paketa predloška moraju biti u istoj mapi, a AutoCAD mora znati gdje je ta mapa.",
+     ("Raspakiraj GiG_OG_Vjezba_5_predlozak.zip u mapu s kratkom putanjom, npr. D:\\CAD\\Vjezba_5 "
+      "(ne radi izravno iz zip datoteke).",
+      "Naredba OPTIONS → kartica Files → Support File Search Path → Add… → Browse… → odaberi mapu "
+      "Vjezba_5 → OK. Gumbom Move Up pomakni je na vrh popisa. Time AutoCAD pronalazi 1000.shx "
+      "(oblike u tipovima linija) i 1000.lin.",
+      "U istoj kartici otvori Color Book Locations → Add… → Browse… → mapa Vjezba_5 → OK. Time AutoCAD "
+      "pronalazi paletu boja 1000.acb.",
+      "OK zatvara dijalog. Ako je AutoCAD bio pokrenut prije kopiranja datoteka, zatvori ga i ponovno otvori."),
+     ("Logo (logo_sveuciliste_sjever.jpg) mora ostati u istoj mapi kao crtež, inače se u layoutu prikazuje "
+      "samo okvir slike s putanjom.",)),
+    ("B. Učitavanje tipova linija (1000.lin)",
+     "Tip linije opisuje uzorak crtica i razmaka (i umetnute oblike iz .shx). Zbirka kartografskih znakova "
+     "za mjerilo 1:1000 ima svoju datoteku 1000.lin; predložak već sadrži tipove linija slojeva DKP, a tip "
+     "10406-1 za sloj plot_pmp učitavaš sam.",
+     ("Naredba LINETYPE (ili Home → Properties → Linetype → Other…) → gumb Load…",
+      "U dijalogu Load or Reload Linetypes klikni File… i odaberi 1000.lin iz mape Vjezba_5 "
+      "(NE acad.lin ni acadiso.lin).",
+      "U popisu odaberi 10406-1 → OK. Tip se pojavljuje u popisu učitanih tipova linija → OK.",
+      "Naredba LAYER → u retku sloja plot_pmp klikni stupac Linetype → odaberi 10406-1 → OK. "
+      "U stupcu Lineweight odaberi 0.30 mm, boju postavi na 155, a ikonu pisača (Plot) isključi.",
+      "Objekte crtaj s tipom linije ByLayer (Properties: Linetype = ByLayer), nikad izravno 10406-1."),
+     ("Mjerilo tipova linija: u predlošku je LTSCALE = 0,5 (uzorci iz zbirke 1:1000 prikazani u 1:500) i "
+      "PSLTSCALE = 0. Ne mijenjaj ih; ako linija izgleda puna, upiši REGEN.",
+      "Ako se pri učitavanju javi da 1000.shx nije pronađen, vrati se na korak A.2.")),
+    ("C. Boje ispuna iz palete boja (1000.acb)",
+     "Zgrade se ispunjavaju sivom bojom iz palete Zbirke: stambene zgrade 1000-2 (RGB 150,150,150), "
+     "pomoćne zgrade 1000-3 (RGB 215,215,215). Boja se dodjeljuje sloju, ne šrafuri.",
+     ("Naredba LAYER → New Layer → plot_kkp_hatch_150 → klik na stupac Color.",
+      "U dijalogu Select Color otvori karticu Color Books. U padajućem izborniku Color book odaberi 1000 "
+      "(ako ga nema, vrati se na korak A.3 i ponovno pokreni AutoCAD).",
+      "Odaberi boju 1000-2 → OK. U stupcu Color pisat će 1000$1000-2.",
+      "Isto ponovi za sloj plot_kkp_hatch_215 s bojom 1000-3.",
+      "Šrafura: postavi sloj ispune kao trenutni → HATCH → Pattern: SOLID, Color: ByLayer → Pick points → "
+      "klikni unutar zgrade (zgrada mora biti zatvorena polilinija) → Enter.",
+      "Da obod zgrade ostane vidljiv: odaberi šrafuru → DRAWORDER → Back (ili Send to Back)."),
+     ("Ne biraj sivu iz kartice Index Color (npr. 252 ili 254): G-DGE.ctb te boje ispisuje CRNO, pa bi zgrade "
+      "na PDF-u bile crne. Boje iz palete ispisuju se u svojoj sivoj boji.",
+      "Ispis radi iz DWG crteža. Pri spremanju u AutoCAD 2000 DXF boja palete prelazi u najbliži Index Color "
+      "(252/254) – to je očekivano i web provjera to prihvaća.")),
+    ("D. Tablica stilova ispisa G-DGE.ctb",
+     "CTB (color-dependent plot style table) svakoj boji iz indeksa (ACI) pridružuje boju i debljinu na papiru. "
+     "Na zaslonu su slojevi u boji, a ispis s G-DGE.ctb daje kartografski ključ kopije katastarskog plana.",
+     ("Naredba STYLESMANAGER otvara mapu Plot Styles. Kopiraj G-DGE.ctb iz mape Vjezba_5 u tu mapu "
+      "(Ctrl+C, Ctrl+V).",
+      "Prebaci se na karticu layouta KKP (dolje lijevo, pored Model).",
+      "Desni klik na karticu KKP → Page Setup Manager… → odaberi KKP → Modify…",
+      "Printer/plotter: DWG To PDF.pc3. Paper size: ISO full bleed A4 (210.00 x 297.00 MM).",
+      "Plot area: Layout. Plot scale: 1:1 (1 mm = 1 unit). Drawing orientation: Portrait.",
+      "Plot style table (pen assignments): G-DGE.ctb. Na pitanje „Assign this plot style table to all "
+      "layouts?” odgovori No. Uključi Display plot styles (layout tada izgleda kao ispis).",
+      "Plot options: uključeno Plot with plot styles → OK → Close.",
+      "Naredba PLOT → Preview… za provjeru → Plot → spremi kao Ime_Prezime_GiG_OG_Vjezba_5.pdf."),
+     ("Ako se G-DGE.ctb ne vidi u popisu, crtež koristi imenovane stilove (STB): provjeri da je sistemska "
+      "varijabla PSTYLEMODE = 1 (predložak je već tako postavljen) i da je .ctb kopiran u mapu iz koraka D.1.",
+      "U pregledu ispisa međe moraju biti crne i deblje od zgrada, zgrade ispunjene sivom, a plavi obod "
+      "(plot_pmp) se ne smije vidjeti.")),
+)
+
+
+def _upute_resursi(d, odlomak, naslov) -> None:
+    naslov("Tipovi linija, boje ispuna i CTB – detaljne upute")
+    odlomak("Upute vrijede za AutoCAD (2018 i noviji). Nazivi naredbi su engleski; u hrvatskom sučelju upiši "
+            "naredbu s podvlakom (npr. _LINETYPE).", sz=10)
+    for podnaslov, uvod, koraci, napomene in UPUTE_RESURSA:
+        odlomak(podnaslov, b=True, sz=11).paragraph_format.keep_with_next = True
+        odlomak(uvod, sz=10)
+        slovo = podnaslov[0]
+        for i, korak in enumerate(koraci, 1):
+            p = odlomak(f"{slovo}.{i}  {korak}", sz=10)
+            p.paragraph_format.left_indent = Cm(0.6)
+            p.paragraph_format.first_line_indent = Cm(-0.6)
+            p.paragraph_format.space_after = Pt(2)
+        for napomena in napomene:
+            p = odlomak("", sz=10)
+            p.add_run("Napomena: ").bold = True
+            p.add_run(napomena)
+            for run in p.runs:
+                run.font.size = Pt(10)
+        if slovo == "D":
+            tablica = pregled.ctb()
+            retci = [("Boja sloja (ACI)", "Slojevi", "Boja ispisa", "Debljina ispisa")]
+            for aci, sloj in ((3, "1_kc_medja"), (4, "2_zg"), (8, "4_sl_11, 4_sl_12"), (7, "plot_opis, tekstovi"),
+                              (190, "8_tocke, 8_tocke_ogi"), (1, "crveno (promjene)"),
+                              (252, "NE za ispune (ispisuje se crno)")):
+                boja, debljina = tablica[aci]
+                ime_boje = "crna" if boja == (0, 0, 0) else "crvena" if boja == (255, 0, 0) else str(boja)
+                retci.append((f"{aci} ({slojevi.opis_boje(aci)})", sloj, ime_boje,
+                              f"{debljina:.2f} mm".replace(".", ",")))
+            retci.append(("paleta 1000-2 / 1000-3", "plot_kkp_hatch_150 / _215", "vlastita siva", "–"))
+            _tablica(d, retci, (3.4, 5.4, 3.4, 3.4), sz=9)
 
 
 def zadaca(profil: ProfilCad, primjer: podaci_modul.OsobniPodaci, slika_primjera: bytes) -> bytes:
@@ -178,6 +286,8 @@ def zadaca(profil: ProfilCad, primjer: podaci_modul.OsobniPodaci, slika_primjera
     naslov("Postupak")
     _tablica(d, [("Br.", "Zadatak", "Naredbe")] + [list(k) for k in KORACI], (1.0, 11.2, 4.8))
 
+    _upute_resursi(d, odlomak, naslov)
+
     naslov("Slojevi DKP koje koristiš")
     retci = [("Sloj", "Sadržaj", "Boja", "Tip linije", "Izrađuje")]
     for ime in ("1_kc_medja", "1_kc_broj", "2_zg", "2_zg_broj", "8_tocke", "8_tocke_ogi"):
@@ -205,8 +315,15 @@ def zadaca(profil: ProfilCad, primjer: podaci_modul.OsobniPodaci, slika_primjera
     p.add_run().add_picture(io.BytesIO(slika_primjera), width=Cm(12))
 
     naslov("Predaja")
-    odlomak(f"U sustavu e-učenja predaj dvije datoteke: {profil.naziv_datoteke.obrazac} (AutoCAD 2000 DXF, "
-            "prethodno provjeren u web provjeri) i Ime_Prezime_GiG_OG_Vjezba_5.pdf (ispis layouta KKP s G-DGE.ctb).")
+    odlomak("U sustavu e-učenja predaj jednu ZIP datoteku Ime_Prezime_GiG_OG_Vjezba_5.zip u kojoj su samo:")
+    for stavka in (f"{profil.naziv_datoteke.obrazac} – crtež spremljen kao AutoCAD 2000 DXF, prethodno "
+                   "provjeren u web provjeri,",
+                   "Ime_Prezime_GiG_OG_Vjezba_5.pdf – ispis layouta KKP s G-DGE.ctb."):
+        odlomak(f"•  {stavka}").paragraph_format.left_indent = Cm(0.6)
+    odlomak("ZIP izradi tako da označiš obje datoteke → desni klik → Send to → Compressed (zipped) folder "
+            "(Windows 11: Compress to ZIP file) i preimenuješ ga. U web provjeri učitavaš samo DXF; nastavnik "
+            "provjerava cijeli ZIP: DXF kao web provjera, a u PDF-u format A4, tvoje podatke u zaglavlju (ime i "
+            "prezime, JMBAG, k.o., MBR, detaljni list) te crne linije i sive ispune prema G-DGE.ctb.")
     izlaz = io.BytesIO()
     d.save(izlaz)
     return izlaz.getvalue()
@@ -267,14 +384,19 @@ def izradi_sve(profil: ProfilCad, izlaz: Path, studenti: Sequence[Student], prim
     zip_putanja.write_bytes(zip_predloska(putanje))
 
     primjer = podaci_modul.izradi(primjer_rbr, profil.podaci)
-    doc = rjesenje.izradi_dokument(primjer)
+    student = next((s for s in studenti if s.rbr == primjer_rbr and s.ime and s.prezime),
+                   Student(primjer_rbr, "Ana", "Horvat", "0123456789"))
+    doc = rjesenje.izradi_dokument(primjer, f"{student.ime} {student.prezime}", student.jmbag or "0123456789")
     mapa_rjesenja = izlaz / "rjesenje"
     mapa_rjesenja.mkdir(exist_ok=True)
     ime = f"{NAZIV}_rjesenje_Rbr_{primjer_rbr}"
     (mapa_rjesenja / f"{ime}.dxf").write_bytes(predlozak.u_bajtove(doc))
     (mapa_rjesenja / predlozak.NAZIV_LOGA).write_bytes(predlozak.LOGO.read_bytes())
-    slika = pregled.layout_png(doc, dpi=200)
-    (mapa_rjesenja / f"{ime}_pregled.pdf").write_bytes(pregled.pdf(slika, 200))
+    pdf_ispis = pregled.layout_pdf(doc)
+    (mapa_rjesenja / f"{ime}_pregled.pdf").write_bytes(pdf_ispis)
+    # Primjer ispravne predaje (ZIP s DXF-om i PDF-om) za provjeru u nastavničkoj aplikaciji.
+    osnova = naziv.kanonski(student.ime, student.prezime, profil).removesuffix(profil.naziv_datoteke.nastavak)
+    (mapa_rjesenja / f"{osnova}.zip").write_bytes(predaja_zip(osnova, predlozak.u_bajtove(doc), pdf_ispis))
     mala = pregled.layout_png(doc, dpi=130)
     (mapa_rjesenja / f"{ime}_pregled.png").write_bytes(pregled.png(mala))
 
@@ -282,7 +404,7 @@ def izradi_sve(profil: ProfilCad, izlaz: Path, studenti: Sequence[Student], prim
         f"{NAZIV}_Zadaca.docx": zadaca(profil, primjer, pregled.png(mala)),
         f"{NAZIV}_tablica_podataka.xlsx": tablica_podataka(profil, studenti),
     }
-    for naziv, sadrzaj in datoteke.items():
-        (izlaz / naziv).write_bytes(sadrzaj)
+    for ime_datoteke, sadrzaj in datoteke.items():
+        (izlaz / ime_datoteke).write_bytes(sadrzaj)
     return putanje + [zip_putanja] + [izlaz / n for n in datoteke] + sorted(mapa_rjesenja.iterdir())
 

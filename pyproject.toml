@@ -17,11 +17,12 @@ dependencies = [
     "pillow==12.3.0",
     # DXF Vježbe 5 (CAD): izrada predloška i provjera predaja.
     "ezdxf==1.4.5",
+    # PDF ispis Vježbe 5 (nastavnička provjera ZIP predaje): tekst, boje i debljine linija.
+    "pypdf==6.20.1",
 ]
 
 [dependency-groups]
 dev = [
-    "pypdf==6.20.1",
     "pytest==9.1.1",
 ]
 

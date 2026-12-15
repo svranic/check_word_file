@@ -3,11 +3,13 @@
     uv run python -m provjera.cad materijali samples/cad/nastava --popis isvu.xlsx
     uv run python -m provjera.cad materijali samples/cad/nastava --broj 60 --primjer 7
     uv run python -m provjera.cad provjeri predaje/ --popis isvu.xlsx --izvjestaj zbirno.xlsx
+    uv run python -m provjera.cad provjeri Ana_Horvat_GiG_OG_Vjezba_5.zip --popis isvu.xlsx --detaljno
     uv run python -m provjera.cad provjeri Ana_Horvat_GiG_OG_Vjezba_5.dxf --rbr 17
 
 ``materijali`` izrađuje paket predloška (DXF, a uz ODA File Converter i DWG/DWT), zadaću,
 tablicu osobnih podataka i nastavničko rješenje za primjer Rbr. ``provjeri`` provjerava
-predane DXF datoteke; Rbr. se uzima iz ISVU popisa (uparivanje po nazivu) ili iz ``--rbr``.
+predaje: ZIP (DXF + PDF ispis) ili pojedinačni DXF; Rbr. se uzima iz ISVU popisa (uparivanje po
+nazivu) ili iz ``--rbr``. Ime, prezime i JMBAG u PDF-u provjeravaju se samo uz popis.
 Prezentacija: ``python -m provjera.powerpoint auditorne-cad izlaz/``.
 """
 
@@ -57,10 +59,10 @@ def _provjeri(args, profil) -> int:
         if args.detaljno:
             print(skupno.tekst_izvjestaja(p))
         else:
-            status = p.izvjestaj.status.value if p.izvjestaj else "NEUPARENO"
-            print(f"{status:15} {p.putanja.name}")
-    for grupa in skupno.iste_datoteke(predaje):
-        print("Iste datoteke: " + " = ".join(p.putanja.name for p in grupa))
+            print(f"{p.izvjestaj.status.value:15} {p.putanja.name}")
+    for vrsta, grupe in (("DXF", skupno.iste_datoteke(predaje)), ("PDF", skupno.isti_pdf(predaje))):
+        for grupa in grupe:
+            print(f"Isti {vrsta}: " + " = ".join(p.putanja.name for p in grupa))
     if args.izvjestaj:
         args.izvjestaj.write_bytes(skupno.zbirni_izvjestaj(predaje))
         print(f"Zbirni izvještaj: {args.izvjestaj}")
@@ -79,8 +81,8 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--popis", type=Path, help="ISVU izvoz (.xlsx): Rbr. i imena studenata")
     m.add_argument("--broj", type=int, default=60, help="bez popisa: Rbr. 1 … broj")
     m.add_argument("--primjer", type=int, default=1, help="Rbr. za primjer i nastavničko rješenje")
-    p = pod.add_parser("provjeri", help="provjera predanih DXF datoteka")
-    p.add_argument("ulaz", type=Path, help="DXF datoteka ili mapa predaja")
+    p = pod.add_parser("provjeri", help="provjera predaja (ZIP s DXF-om i PDF-om ili DXF)")
+    p.add_argument("ulaz", type=Path, help="ZIP/DXF datoteka ili mapa predaja")
     p.add_argument("--popis", type=Path, help="ISVU izvoz: uparivanje predaja i Rbr.")
     p.add_argument("--rbr", type=int, help="Rbr. za jednu datoteku (bez popisa)")
     p.add_argument("--izvjestaj", type=Path, help="zbirni izvještaj (.xlsx)")

@@ -121,7 +121,13 @@ uv run python -m provjera.powerpoint auditorne-irfanview izlaz/ --omjer 16:9
 Student prema modelu podataka DKP (TS za izradu DKP i DGE v3.0) crta dvije katastarske čestice,
 dvije zgrade (jednu konstrukcijom, drugu polarnim koordinatama), strukturne linije (4_sl_11, 4_sl_12),
 detaljne točke i točke geodetske osnove te izrađuje layout „KKP” (A4, 1:500, G-DGE.ctb) s logom
-Sveučilišta Sjever. Predaje AutoCAD 2000 DXF (provjera u web aplikaciji) i PDF ispis (ručni pregled).
+Sveučilišta Sjever. U web provjeri student provjerava samo DXF (AutoCAD 2000), a u sustav e-učenja predaje ZIP
+`Ime_Prezime_GiG_OG_Vjezba_5.zip` s DXF-om i PDF ispisom. Nastavnička skupna provjera (aplikacija
+`nastavnik.py`, vrsta „CAD”, ili naredbeni redak) provjerava ZIP (naziv, točno jedan DXF i jedan PDF),
+DXF kao web provjera i PDF: A4, ime, prezime, JMBAG, k.o., MBR i detaljni list u zaglavlju, linije u
+crnoj boji prema G-DGE.ctb (linije u boji = nije odabran CTB, plava = ispisan plot_pmp) te, kao
+preporuke, sive ispune zgrada iz palete 1000 i debljine 0,35/0,25 mm. PDF bez teksta ili vektorskih
+linija (ispis kao slika) označava se kao neprovjerljiv za ručni pregled.
 Koordinate (HTRS96/TM) ovise o Rbr. i sjemenu (`[podaci] sjeme` u `profili/cad/vjezba_5.toml`); student
 ih vidi u web provjeri nakon unosa Rbr. Predložak ima slojeve DKP, tipove linija iz Zbirke (1000.lin),
 blokove kc, zg, kb, rb_z, uporaba, tocke, 10301-1 i sjever1; slojeve 4_sl_11, 4_sl_12, plot_pmp
@@ -129,12 +135,14 @@ blokove kc, zg, kb, rb_z, uporaba, tocke, 10301-1 i sjever1; slojeve 4_sl_11, 4_
 izrađuje sam. Resursi Zbirke i G-DGE.ctb su u `provjera/cad/resursi/`.
 
 ```bash
-# paket predloška (+ zip), zadaća, tablica osobnih podataka i nastavničko rješenje (DXF, pregled PDF/PNG)
+# paket predloška (+ zip), zadaća, tablica osobnih podataka i nastavničko rješenje (DXF, vektorski PDF,
+# PNG i primjer ispravne ZIP predaje)
 uv run python -m provjera.cad materijali samples/cad/nastava --popis isvu.xlsx --primjer 1
 # prezentacija auditornih vježbi 5
 uv run python -m provjera.powerpoint auditorne-cad samples/cad/nastava --omjer 16:9
 # skupna provjera predaja (Rbr. iz ISVU popisa) ili jedne datoteke
 uv run python -m provjera.cad provjeri predaje/ --popis isvu.xlsx --izvjestaj zbirno.xlsx
+uv run python -m provjera.cad provjeri Ana_Horvat_GiG_OG_Vjezba_5.zip --popis isvu.xlsx --detaljno
 uv run python -m provjera.cad provjeri Ana_Horvat_GiG_OG_Vjezba_5.dxf --rbr 17
 ```
 

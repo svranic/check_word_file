@@ -7,6 +7,7 @@ ispisuju se u svojoj boji. Prikaz zaslona koristi boje slojeva na tamnoj podlozi
 """
 
 import io
+import logging
 import math
 import re
 import zlib
@@ -236,3 +237,119 @@ def pdf(slika: Image.Image, dpi: int) -> bytes:
     izlaz = io.BytesIO()
     slika.save(izlaz, "PDF", resolution=dpi)
     return izlaz.getvalue()
+
+
+# --- vektorski ispis (PDF kao iz DWG To PDF) -----------------------------------------------
+
+_FONTOVI_PROJEKTA = Path(__file__).resolve().parents[2] / "word" / "resursi" / "fontovi"
+_PT_PO_MM = 72 / 25.4
+
+
+def _pdf_font(pdf, uski: bool) -> str:
+    """Registrira TrueType font (Arial Narrow / Arial, inače DejaVu Sans) i vraća njegovo ime."""
+    kandidati = ((("ARIALN.TTF", "arialn.ttf") if uski else ()) + ("arial.ttf",))
+    for ime in kandidati:
+        putanja = FONTOVI / ime
+        if putanja.is_file():
+            kljuc = "uski" if uski else "obicni"
+            if kljuc not in pdf.fonts:
+                pdf.add_font(kljuc, fname=str(putanja))
+            return kljuc
+    if "dejavu" not in pdf.fonts:
+        pdf.add_font("dejavu", fname=str(_FONTOVI_PROJEKTA / "DejaVuSans.ttf"))
+    return "dejavu"
+
+
+def _vektor_tekst(pdf, e, boja, pretvori, po_jedinici: float) -> None:
+    from provjera.cad.jezgra.provjera import tekst as dekodiraj
+
+    sadrzaj = dekodiraj(e.dxf.text)
+    visina = float(e.dxf.height) * po_jedinici  # visina velikog slova u mm papira
+    if not sadrzaj or visina < 0.3:
+        return
+    pdf.set_font(_pdf_font(pdf, "narrow" in e.dxf.get("style", "").lower()), size=visina / _VISINA_VERZALA * _PT_PO_MM)
+    pdf.set_text_color(*boja)
+    sidro, tocka = _sidro(e)
+    x, y = pretvori(tocka)
+    sirina = pdf.get_string_width(sadrzaj)
+    dx = {"l": 0.0, "m": -sirina / 2, "r": -sirina}[sidro[0]]
+    dy = {"s": 0.0, "m": visina / 2, "t": visina}[sidro[1]]
+    with pdf.rotation(float(e.dxf.get("rotation", 0)), x, y):
+        pdf.text(x + dx, y + dy, sadrzaj)
+
+
+def _crtaj_vektor(doc: Drawing, pdf, entiteti, pretvori, po_jedinici: float) -> None:
+    for e in sorted(entiteti, key=lambda e: e.dxftype() != "HATCH"):
+        vrsta = e.dxftype()
+        if vrsta in ("VIEWPORT", "IMAGE", "ATTDEF"):
+            continue
+        boja, debljina, vidljivo = _boja_sloja(doc, e, ispis=True)
+        if not vidljivo:
+            continue
+        pdf.set_draw_color(*boja)
+        pdf.set_fill_color(*boja)
+        pdf.set_line_width(debljina)
+        if vrsta == "LINE":
+            pdf.line(*pretvori(e.dxf.start), *pretvori(e.dxf.end))
+        elif vrsta == "LWPOLYLINE":
+            pdf.polyline([pretvori(t) for t in e.get_points("xy")], polygon=e.closed, style="D")
+        elif vrsta == "CIRCLE":
+            x, y = pretvori(e.dxf.center)
+            pdf.circle(x, y, float(e.dxf.radius) * po_jedinici, style="D")
+        elif vrsta == "SOLID":
+            pdf.polygon([pretvori(e.dxf.get(f"vtx{i}")) for i in range(3)], style="F")
+        elif vrsta == "POINT":
+            x, y = pretvori(e.dxf.location)
+            pdf.circle(x, y, 0.25, style="F")
+        elif vrsta == "HATCH":
+            for put in e.paths:
+                if hasattr(put, "vertices"):
+                    pdf.polygon([pretvori(v) for v in put.vertices], style="F")
+        elif vrsta in ("TEXT", "ATTRIB"):
+            if not (vrsta == "ATTRIB" and e.is_invisible):
+                _vektor_tekst(pdf, e, boja, pretvori, po_jedinici)
+        elif vrsta == "INSERT":
+            _crtaj_vektor(doc, pdf, e.virtual_entities(), pretvori, po_jedinici)
+            for atribut in e.attribs:
+                if not atribut.is_invisible:
+                    boja_a, _, vid = _boja_sloja(doc, atribut, ispis=True)
+                    if vid:
+                        _vektor_tekst(pdf, atribut, boja_a, pretvori, po_jedinici)
+
+
+def layout_pdf(doc: Drawing, ime: str = predlozak.LAYOUT) -> bytes:
+    """Layout ispisan u vektorski PDF prema CTB-u: linije, ispune i tekst kao u DWG To PDF."""
+    from fpdf import FPDF
+
+    logging.getLogger("fontTools").setLevel(logging.ERROR)  # „TSIV NOT subset” iz Windows fontova
+    ps = doc.layouts.get(ime)
+    w_mm = ps.dxf_layout.dxf.paper_width or predlozak.PAPIR[0]
+    h_mm = ps.dxf_layout.dxf.paper_height or predlozak.PAPIR[1]
+    pdf = FPDF(unit="mm", format=(w_mm, h_mm))
+    pdf.set_auto_page_break(False)
+    pdf.set_margins(0, 0)
+    pdf.set_creator("provjera.cad (pregled ispisa)")
+    pdf.add_page()
+
+    for vp in ps.query("VIEWPORT"):
+        if vp.dxf.get("id", 0) == 1 or vp.dxf.status == 1:
+            continue
+        cx, cy = vp.dxf.center[0], vp.dxf.center[1]
+        vw, vh = vp.dxf.width, vp.dxf.height
+        mjerilo = vh / vp.dxf.view_height  # mm papira po jedinici crteža
+        vcx, vcy = vp.dxf.view_center_point[0], vp.dxf.view_center_point[1]
+
+        def u_viewport(t, cx=cx, cy=cy, vcx=vcx, vcy=vcy, mjerilo=mjerilo):
+            return cx + (float(t[0]) - vcx) * mjerilo, h_mm - (cy + (float(t[1]) - vcy) * mjerilo)
+
+        with pdf.rect_clip(cx - vw / 2, h_mm - cy - vh / 2, vw, vh):
+            _crtaj_vektor(doc, pdf, doc.modelspace(), u_viewport, mjerilo)
+
+    for img in ps.query("IMAGE"):
+        u, v = img.dxf.u_pixel, img.dxf.v_pixel
+        sirina = math.hypot(u[0], u[1]) * img.dxf.image_size[0]
+        visina = math.hypot(v[0], v[1]) * img.dxf.image_size[1]
+        pdf.image(str(predlozak.LOGO), img.dxf.insert[0], h_mm - img.dxf.insert[1] - visina, sirina, visina)
+
+    _crtaj_vektor(doc, pdf, ps, lambda t: (float(t[0]), h_mm - float(t[1])), 1.0)
+    return bytes(pdf.output())

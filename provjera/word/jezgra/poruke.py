@@ -139,10 +139,10 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "cad.uputa": (
             "Učitaj svoj crtež spremljen kao AutoCAD 2000 DXF. Provjera prolazi kad su sve obavezne "
             "stavke ispunjene; preporuke (⚠) ne ruše provjeru, ali ih je dobro ispraviti. PDF ispis se "
-            "ne provjerava ovdje – predaj ga uz DXF."
+            "ne provjerava ovdje: DXF i PDF predaj zajedno u ZIP-u Ime_Prezime_GiG_OG_Vjezba_5.zip."
         ),
         "cad.oznaka": "Učitaj svoj crtež (.dxf)",
-        "cad.spremno": "Sve obavezne provjere su prošle. Crtež je spreman za predaju (uz PDF ispis).",
+        "cad.spremno": "Sve obavezne provjere su prošle. Crtež je spreman za predaju (ZIP s DXF-om i PDF ispisom).",
         "cad.nije_spremno": "Crtež nije spreman za predaju: ispravi stavke označene s ✗.",
         "cad.neprovjerljivo": "Neke stavke nije moguće provjeriti (označene s ?).",
         "cad.ulaz.prazna": "Datoteka je prazna (0 bajtova). Spremi crtež ponovno i učitaj ga.",
@@ -1255,6 +1255,9 @@ KATALOG: Mapping[str, str] = MappingProxyType(
         "skupno.vrsta.word": "Word",
         "skupno.vrsta.excel": "Excel",
         "skupno.vrsta.powerpoint": "PowerPoint",
+        "skupno.vrsta.cad": "CAD",
+        "skupno.cad_bez_rbr": "nije uparen s popisom (nema Rbr.)",
+        "skupno.iste_datoteke_cad": "Isti {vrsta}: {datoteke}",
         "skupno.nema_profila": "Nema profila vježbi u mapi {mapa}.",
         "skupno.profil_neispravan": "Profil {datoteka} nije ispravan: {greska}",
         "skupno.naslov": "Skupna provjera predaja",
@@ -1262,6 +1265,12 @@ KATALOG: Mapping[str, str] = MappingProxyType(
             "Provjerava sve predane radove u mapi i podmapama istim pravilima kao web "
             "provjera. Uz ISVU popis predaje se uparuju sa studentima po nazivu datoteke. "
             "Ništa se ne šalje na mrežu i ništa se u mapi predaja ne mijenja."
+        ),
+        "skupno.opis_cad": (
+            "CAD (Vježba 5): predaja je ZIP Ime_Prezime_GiG_OG_Vjezba_5.zip s DXF crtežom i PDF "
+            "ispisom. DXF se provjerava kao u web provjeri, a PDF: format A4, podaci studenta u "
+            "zaglavlju te boje i debljine linija prema G-DGE.ctb. Bez ISVU popisa nema Rbr. "
+            "pa se predaje ne mogu provjeriti."
         ),
         "skupno.popis": "ISVU izvoz popisa studenata (.xlsx, neobavezno)",
         "skupno.popis_pomoc": (

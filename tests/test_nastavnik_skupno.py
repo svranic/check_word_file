@@ -1,4 +1,4 @@
-"""Nastavnička aplikacija: skupna provjera Excel i PowerPoint vježbi."""
+"""Nastavnička aplikacija: skupna provjera Excel, PowerPoint i CAD vježbi."""
 
 import shutil
 from pathlib import Path
@@ -31,7 +31,7 @@ def test_powerpoint_skupna_provjera_sprema_izvjestaj(tmp_path):
     assert list((tmp_path / "podaci" / "vjezba_3").glob("rezultati_vjezba_3*.xlsx"))
 
 
-@pytest.mark.parametrize("vrsta", ["excel", "powerpoint"])
+@pytest.mark.parametrize("vrsta", ["excel", "powerpoint", "cad"])
 def test_prazna_mapa_predaja(tmp_path, vrsta):
     predaje = tmp_path / "predaje"
     predaje.mkdir()
@@ -43,3 +43,22 @@ def test_prazna_mapa_predaja(tmp_path, vrsta):
 def test_word_ostaje_zadana_vrsta():
     at = AppTest.from_file(APP, default_timeout=120).run()
     assert at.radio(key="vrsta_vjezbe").value == "word"
+
+
+def test_cad_skupna_provjera_zip_predaja(tmp_path):
+    from provjera.cad.adapteri import materijali, pregled, rjesenje
+    from provjera.cad.jezgra import podaci, profil
+
+    prof = profil.ucitaj((KORIJEN / "profili" / "cad" / "vjezba_5.toml").read_bytes())
+    doc = rjesenje.izradi_dokument(podaci.izradi(1, prof.podaci), "Ana Horvat", "0123456789")
+    predaje = tmp_path / "predaje"
+    predaje.mkdir()
+    osnova = "Ana_Horvat_GiG_OG_Vjezba_5"
+    (predaje / f"{osnova}.zip").write_bytes(
+        materijali.predaja_zip(osnova, rjesenje.predlozak.u_bajtove(doc), pregled.layout_pdf(doc)))
+    at = _pokreni(tmp_path, "cad", predaje)
+    assert not at.exception
+    assert "Provjereno datoteka: 1" in at.success[0].value
+    # Bez ISVU popisa nema Rbr.: predaja je neprovjerljiva.
+    assert "nema Rbr." in at.dataframe[0].value["Napomena"][0]
+    assert list((tmp_path / "podaci" / "vjezba_5").glob("rezultati_vjezba_5*.xlsx"))

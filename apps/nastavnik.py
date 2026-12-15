@@ -9,6 +9,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from provjera.cad.adapteri import skupno as skupno_cad
+from provjera.cad.jezgra import profil as profil_cad
 from provjera.excel.adapteri import skupno as skupno_excel
 from provjera.excel.adapteri.predlozak import StudentPredloska
 from provjera.excel.jezgra import profil as profil_excel
@@ -825,20 +827,22 @@ def prikazi_batch(
         prikazi_rezultat_batcha(*zadnji)
 
 
-# --- Skupna provjera Excel i PowerPoint vježbi ----------------------------------
+# --- Skupna provjera Excel, PowerPoint i CAD vježbi ------------------------------
 
-VRSTE = ("word", "excel", "powerpoint")
+VRSTE = ("word", "excel", "powerpoint", "cad")
 KLJUC_SKUPNO = "skupno_rezultat"
 SKUPNO = {
     "excel": (KORIJEN / "profili" / "excel", profil_excel, skupno_excel, ".xlsx, .xls, .xlsm"),
     "powerpoint": (
         KORIJEN / "profili" / "powerpoint", profil_powerpoint, skupno_powerpoint, ".pptx, .ppt, .pptm"
     ),
+    # CAD: student predaje ZIP s DXF crtežom i PDF ispisom (pojedinačni DXF se također provjerava).
+    "cad": (KORIJEN / "profili" / "cad", profil_cad, skupno_cad, ".zip (DXF + PDF), .dxf"),
 }
 
 
 def odabir_profila_skupno(vrsta: str):
-    """Nudi Excel ili PowerPoint profile; neispravan profil zaustavlja stranicu."""
+    """Nudi Excel, PowerPoint ili CAD profile; neispravan profil zaustavlja stranicu."""
     mapa_profila, modul, _, _ = SKUPNO[vrsta]
     ucitani: dict[str, object] = {}
     for datoteka in sorted(mapa_profila.glob("*.toml")):
@@ -869,8 +873,8 @@ def odabir_profila_skupno(vrsta: str):
     return odabrani
 
 
-def popis_skupno() -> tuple[tuple[str, str, str], ...]:
-    """(ime, prezime, JMBAG) aktivnih studenata iz ISVU izvoza; prazno bez popisa."""
+def popis_skupno() -> tuple[tuple[str, str, str, int], ...]:
+    """(ime, prezime, JMBAG, Rbr.) aktivnih studenata iz ISVU izvoza; prazno bez popisa."""
     datoteka = st.file_uploader(
         poruka("skupno.popis"), type=["xlsx"], key="isvu_skupno", help=poruka("skupno.popis_pomoc")
     )
@@ -885,20 +889,26 @@ def popis_skupno() -> tuple[tuple[str, str, str], ...]:
         return ()
     if popis.greske:
         st.warning(poruka("skupno.popis_greske", broj=len(popis.greske)), icon="⚠️")
-    aktivni = tuple((s.ime, s.prezime, s.jmbag) for s in popis.studenti if s.aktivan)
+    aktivni = tuple((s.ime, s.prezime, s.jmbag, s.rbr) for s in popis.studenti if s.aktivan)
     st.caption(poruka("skupno.popis_ucitan", broj=len(aktivni)))
     return aktivni
 
 
+def _studenti_modula(vrsta: str, studenti: tuple[tuple[str, str, str, int], ...]) -> list:
+    if vrsta == "cad":  # Rbr. određuje osobne podatke crteža
+        return [skupno_cad.Student(rbr, ime, prezime, jmbag) for ime, prezime, jmbag, rbr in studenti]
+    klasa = StudentPredloska if vrsta == "excel" else skupno_powerpoint.Student
+    return [klasa(ime, prezime, jmbag) for ime, prezime, jmbag, _ in studenti]
+
+
 def _pokreni_skupno(
-    vrsta: str, odabrani, studenti: tuple[tuple[str, str, str], ...], mapa: Path, podaci: Path
+    vrsta: str, odabrani, studenti: tuple[tuple[str, str, str, int], ...], mapa: Path, podaci: Path
 ) -> None:
     _, _, modul, _ = SKUPNO[vrsta]
-    klasa = StudentPredloska if vrsta == "excel" else skupno_powerpoint.Student
     vrijeme = datetime.now(ZONA)
     try:
         with st.spinner(poruka("skupno.u_tijeku")):
-            predaje = modul.provjeri_mapu(mapa, odabrani, [klasa(*s) for s in studenti])
+            predaje = modul.provjeri_mapu(mapa, odabrani, _studenti_modula(vrsta, studenti))
     except OSError as greska:
         st.session_state.pop(KLJUC_SKUPNO, None)  # stari rezultat više ne vrijedi
         st.error(
@@ -936,6 +946,10 @@ def _napomena(vrsta: str, izvjestaj) -> str:
             dijelovi.append(skupno_excel.upozorenje_funkcija(izvjestaj))
     elif izvjestaj.upozorenja:
         dijelovi.append(poruka("skupno.upozorenja_stavki", broj=len(izvjestaj.upozorenja)))
+    if vrsta == "cad":
+        if any(s.kljuc == "rbr" for s in obavezne):
+            dijelovi.append(poruka("skupno.cad_bez_rbr"))
+        dijelovi += [s.opis for s in obavezne if s.status is StatusIshoda.NE_PROLAZI]
     return " · ".join(dijelovi)
 
 
@@ -947,7 +961,7 @@ def _relativno(putanja: Path, mapa: Path) -> str:
 
 
 def prikazi_rezultat_skupno(
-    vrsta: str, odabrani, studenti: tuple[tuple[str, str, str], ...], mapa: Path,
+    vrsta: str, odabrani, studenti: tuple[tuple[str, str, str, int], ...], mapa: Path,
     predaje: list, izvjestaj: bytes, spremanje: tuple[str, str],
 ) -> None:
     vrsta_spremanja, tekst = spremanje
@@ -974,7 +988,7 @@ def prikazi_rezultat_skupno(
         if nepovezane:
             st.warning(poruka("skupno.nepovezane", broj=nepovezane), icon="⚠️")
         predali = {p.student.jmbag for p in predaje if p.student is not None}
-        nisu = sum(jmbag not in predali for _, _, jmbag in studenti)
+        nisu = sum(jmbag not in predali for _, _, jmbag, _ in studenti)
         if nisu:
             st.caption(poruka("skupno.nisu_predali", broj=nisu))
     st.dataframe(
@@ -1004,6 +1018,13 @@ def prikazi_rezultat_skupno(
                 "skupno.isti_jmbag", jmbag=jmbag,
                 datoteke=", ".join(_relativno(p.putanja, mapa) for p in iste),
             ))
+    elif vrsta == "cad":
+        for oznaka, grupe in (("DXF", skupno_cad.iste_datoteke(predaje)), ("PDF", skupno_cad.isti_pdf(predaje))):
+            for grupa in grupe:
+                sumnjivo.append(poruka(
+                    "skupno.iste_datoteke_cad", vrsta=oznaka,
+                    datoteke=" = ".join(_relativno(p.putanja, mapa) for p in grupa),
+                ))
     else:
         for broj, a, b in skupno_powerpoint.iste_fotografije_parovi(predaje):
             sumnjivo.append(poruka(
@@ -1026,6 +1047,8 @@ def prikazi_skupno(vrsta: str, podaci: Path) -> None:
     odabrani = odabir_profila_skupno(vrsta)
     st.subheader(poruka("skupno.naslov"))
     st.caption(poruka("skupno.opis"))
+    if vrsta == "cad":
+        st.caption(poruka("skupno.opis_cad"))
     studenti = popis_skupno()
     mapa = mapa_predaja(podaci)
     if st.button(
