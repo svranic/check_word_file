@@ -5,7 +5,7 @@
 id = "vjezba_5"
 naziv = "Vježba 5 – Kopija katastarskog plana (CAD)"
 # Postavi na true kad vježbu objaviš studentima.
-objavljeno = false
+objavljeno = true
 
 [naziv_datoteke]
 sufiks = "_GiG_OG_Vjezba_5"
