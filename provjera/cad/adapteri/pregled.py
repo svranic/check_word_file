@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from provjera.cad.adapteri import predlozak
 from provjera.cad.jezgra import slojevi
+from provjera.cad.jezgra.provjera import sredina_pogleda
 
 FONTOVI = Path("C:/Windows/Fonts")
 POZADINA_MODELA = (33, 40, 48)
@@ -183,7 +184,7 @@ def layout_png(doc: Drawing, dpi: int = 150, ime: str = predlozak.LAYOUT) -> Ima
         cx, cy = vp.dxf.center[0], vp.dxf.center[1]
         vw, vh = vp.dxf.width, vp.dxf.height
         mjerilo = vh / vp.dxf.view_height  # mm papira po metru
-        vcx, vcy = vp.dxf.view_center_point[0], vp.dxf.view_center_point[1]
+        vcx, vcy = sredina_pogleda(vp)
         okvir = (round((cx - vw / 2) * px_mm), round((h_mm - cy - vh / 2) * px_mm),
                  round((cx + vw / 2) * px_mm), round((h_mm - cy + vh / 2) * px_mm))
         isjecak = Image.new("RGB", (okvir[2] - okvir[0], okvir[3] - okvir[1]), "white")
@@ -337,7 +338,7 @@ def layout_pdf(doc: Drawing, ime: str = predlozak.LAYOUT) -> bytes:
         cx, cy = vp.dxf.center[0], vp.dxf.center[1]
         vw, vh = vp.dxf.width, vp.dxf.height
         mjerilo = vh / vp.dxf.view_height  # mm papira po jedinici crteža
-        vcx, vcy = vp.dxf.view_center_point[0], vp.dxf.view_center_point[1]
+        vcx, vcy = sredina_pogleda(vp)
 
         def u_viewport(t, cx=cx, cy=cy, vcx=vcx, vcy=vcy, mjerilo=mjerilo):
             return cx + (float(t[0]) - vcx) * mjerilo, h_mm - (cy + (float(t[1]) - vcy) * mjerilo)

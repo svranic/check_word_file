@@ -447,8 +447,19 @@ def _layout(doc: Drawing):
     return None, []
 
 
-def _vidljivo(vp, tocke: list[Tocka]) -> bool:
+def sredina_pogleda(vp) -> Tocka:
+    """Središte pogleda viewporta u WCS-u.
+
+    ``view_center_point`` je u DCS-u, tj. relativno na ``view_target_point``: AutoCAD ga
+    nakon PAN/ZOOM često zapisuje kao malen pomak od targeta, a ne kao apsolutnu koordinatu.
+    """
     cx, cy = _xy(vp.dxf.view_center_point)
+    tx, ty = _xy(vp.dxf.get("view_target_point", (0.0, 0.0)))
+    return (cx + tx, cy + ty)
+
+
+def _vidljivo(vp, tocke: list[Tocka]) -> bool:
+    cx, cy = sredina_pogleda(vp)
     pola_h = vp.dxf.view_height / 2
     pola_w = pola_h * vp.dxf.width / vp.dxf.height
     return all(abs(t[0] - cx) <= pola_w and abs(t[1] - cy) <= pola_h for t in tocke)

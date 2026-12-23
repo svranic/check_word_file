@@ -314,6 +314,16 @@ def test_layout_mjerilo_ctb_zaglavlje_i_zakljucavanje():
     assert _stavka(iz, "zakljucan").upozorenje
 
 
+def test_viewport_sredina_relativno_na_target():
+    # AutoCAD zapisuje središte pogleda u DCS-u (relativno na view_target_point).
+    doc = _doc()
+    vp = next(v for v in doc.layouts.get(predlozak.LAYOUT).query("VIEWPORT") if v.dxf.id != 1)
+    cx, cy = vp.dxf.view_center_point[0], vp.dxf.view_center_point[1]
+    vp.dxf.view_target_point = (cx - 0.7, cy + 0.5, 0)
+    vp.dxf.view_center_point = (0.7, -0.5)
+    assert "viewport" not in _neprolazi(doc)
+
+
 def test_tekst_dekodira_unicode():
     assert tekst(r" SVEU\U+010cILI\U+0160TE ") == "SVEUČILIŠTE"
 
